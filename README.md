@@ -30,3 +30,6 @@ Dessa forma, busca oferecer uma maneira simples e prática de acompanhar a situa
 # Repositório
 
 [Repositório](https://github.com/DuarteCavalcanti/FinanceControl.git)
+
+# Figma
+[Protótipo 1](https://www.figma.com/design/dpt6zxfXV26Cq4rm5ke9WL/Finance-Control?node-id=0-1&t=iYuCUNuqXpMTbui5-1)
