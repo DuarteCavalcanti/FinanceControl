@@ -1,4 +1,4 @@
-package ui;
+package screens_components;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
