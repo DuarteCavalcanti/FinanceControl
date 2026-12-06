@@ -8,6 +8,9 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+
 public class OverviewPanel extends JPanel {
 
     private static final long serialVersionUID = 1L;
@@ -47,6 +50,20 @@ public class OverviewPanel extends JPanel {
         headerPanel.add(titlePanel, BorderLayout.WEST);
 
         newTransactionButton = new JButton("New transaction");
+
+        newTransactionButton.addActionListener(new ActionListener() {
+
+            @Override
+            public void actionPerformed(ActionEvent e) {
+
+                NewTransactionDialog dialog = new NewTransactionDialog();
+
+                dialog.setLocationRelativeTo(OverviewPanel.this);
+
+                dialog.setVisible(true);
+            }
+        });
+
         headerPanel.add(newTransactionButton, BorderLayout.EAST);
 
         // Four equally sized summary cards.
