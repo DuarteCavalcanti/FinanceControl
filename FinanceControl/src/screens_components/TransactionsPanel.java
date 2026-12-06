@@ -24,7 +24,7 @@ public class TransactionsPanel extends JPanel {
     public TransactionsPanel() {
         setLayout(new BorderLayout(0, 12));
 
-        // Section heading and filters.
+       
         JPanel topPanel = new JPanel(new GridLayout(3, 1));
 
         JLabel headingLabel = new JLabel(
@@ -53,7 +53,7 @@ public class TransactionsPanel extends JPanel {
         JToggleButton investmentsFilterButton =
                 new JToggleButton("Investments");
 
-        // Only one filter can be selected at a time.
+     
         filterGroup = new ButtonGroup();
 
         filterGroup.add(allFilterButton);
@@ -69,7 +69,7 @@ public class TransactionsPanel extends JPanel {
         topPanel.add(filtersPanel);
         add(topPanel, BorderLayout.NORTH);
 
-        // Empty, read-only transaction table.
+       
         String[] columnNames = {
             "Date",
             "Description",

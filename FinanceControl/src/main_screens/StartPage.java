@@ -6,12 +6,12 @@ import java.awt.EventQueue;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.border.EmptyBorder;
-import javax.swing.Mon*;
 
 public class StartPage extends JFrame {
 
     private static final long serialVersionUID = 1L;
     private JPanel content;
+    
     public static void main(String[] args) {
         EventQueue.invokeLater(new Runnable() {
             @Override

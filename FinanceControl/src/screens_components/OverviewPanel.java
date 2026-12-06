@@ -1,4 +1,4 @@
-package ui;
+package screens_components;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -27,7 +27,6 @@ public class OverviewPanel extends JPanel {
     public OverviewPanel() {
         setLayout(new BorderLayout(0, 16));
 
-        // Groups the page header and summary cards.
         JPanel topPanel = new JPanel(new BorderLayout(0, 16));
         add(topPanel, BorderLayout.NORTH);
         
@@ -35,7 +34,6 @@ public class OverviewPanel extends JPanel {
 
         add(transactionsPanel, BorderLayout.CENTER);
 
-        // Page header.
         JPanel headerPanel = new JPanel(new BorderLayout());
         topPanel.add(headerPanel, BorderLayout.NORTH);
 
@@ -68,7 +66,6 @@ public class OverviewPanel extends JPanel {
 
         headerPanel.add(newTransactionButton, BorderLayout.EAST);
 
-        // Four equally sized summary cards.
         JPanel summaryPanel = new JPanel(
             new GridLayout(1, 4, 12, 0)
         );

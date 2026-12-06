@@ -34,14 +34,14 @@ public class NewTransactionDialog extends JDialog {
 
     public NewTransactionDialog() {
 
-        // Window settings.
+       
         setTitle("Add transaction");
         setSize(480, 460);
         setModal(true);
         setResizable(false);
         setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
 
-        // Main panel.
+        
         JPanel mainPanel = new JPanel();
         mainPanel.setLayout(new BorderLayout(0, 20));
         mainPanel.setBorder(
@@ -50,7 +50,7 @@ public class NewTransactionDialog extends JDialog {
 
         setContentPane(mainPanel);
 
-        // Top section.
+        
         JPanel topPanel = new JPanel();
         topPanel.setLayout(new BorderLayout(0, 16));
         mainPanel.add(topPanel, BorderLayout.NORTH);
@@ -71,7 +71,7 @@ public class NewTransactionDialog extends JDialog {
 
         headingPanel.add(subtitleLabel, BorderLayout.SOUTH);
 
-        // Transaction type buttons.
+       
         JPanel typePanel = new JPanel();
         typePanel.setLayout(new GridLayout(1, 3, 8, 0));
         topPanel.add(typePanel, BorderLayout.SOUTH);
@@ -91,12 +91,12 @@ public class NewTransactionDialog extends JDialog {
         typePanel.add(incomeButton);
         typePanel.add(investmentButton);
 
-        // Form section.
+        
         JPanel formPanel = new JPanel();
         formPanel.setLayout(new GridLayout(3, 1, 0, 16));
         mainPanel.add(formPanel, BorderLayout.CENTER);
 
-        // Description.
+       
         JPanel descriptionPanel = new JPanel();
         descriptionPanel.setLayout(new BorderLayout(0, 6));
 
@@ -108,7 +108,7 @@ public class NewTransactionDialog extends JDialog {
 
         formPanel.add(descriptionPanel);
 
-        // Amount and date share the same row.
+  
         JPanel amountDatePanel = new JPanel();
         amountDatePanel.setLayout(new GridLayout(1, 2, 16, 0));
         formPanel.add(amountDatePanel);
@@ -140,7 +140,7 @@ public class NewTransactionDialog extends JDialog {
 
         amountDatePanel.add(datePanel);
 
-        // Category.
+   
         JPanel categoryPanel = new JPanel();
         categoryPanel.setLayout(new BorderLayout(0, 6));
 
@@ -153,7 +153,7 @@ public class NewTransactionDialog extends JDialog {
         categoryPanel.add(categoryComboBox, BorderLayout.CENTER);
         formPanel.add(categoryPanel);
 
-        // Bottom buttons.
+     
         JPanel buttonsPanel = new JPanel();
         buttonsPanel.setLayout(new GridLayout(1, 2, 12, 0));
         mainPanel.add(buttonsPanel, BorderLayout.SOUTH);
@@ -164,7 +164,7 @@ public class NewTransactionDialog extends JDialog {
         saveButton = new JButton("Save transaction");
         buttonsPanel.add(saveButton);
 
-        // Close the dialog when X is clicked.
+     
         closeButton.addActionListener(new ActionListener() {
 
             @Override
@@ -173,7 +173,7 @@ public class NewTransactionDialog extends JDialog {
             }
         });
 
-        // Close the dialog when Cancel is clicked.
+  
         cancelButton.addActionListener(new ActionListener() {
 
             @Override
