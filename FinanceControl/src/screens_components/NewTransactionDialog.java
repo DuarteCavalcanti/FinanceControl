@@ -76,7 +76,6 @@ public class NewTransactionDialog extends JDialog {
         JLabel subtitleLabel = new JLabel(
             "Organize your transactions in a few steps."
         );
-
         headingPanel.add(subtitleLabel, BorderLayout.SOUTH);
 
         JPanel typePanel = new JPanel();
@@ -163,7 +162,6 @@ public class NewTransactionDialog extends JDialog {
 
         JPanel buttonsPanel = new JPanel();
         buttonsPanel.setLayout(new GridLayout(1, 2, 12, 0));
-
         mainPanel.add(buttonsPanel, BorderLayout.SOUTH);
 
         JButton cancelButton = new JButton("Cancel");
@@ -201,14 +199,12 @@ public class NewTransactionDialog extends JDialog {
         BigDecimal amount = null;
 
         if (!amountText.isEmpty()) {
-            amountText = amountText.replace(",", ".");
-
             try {
-                amount = new BigDecimal(amountText);
+                amount = parseAmount(amountText);
             } catch (NumberFormatException e) {
                 JOptionPane.showMessageDialog(
                     this,
-                    "Enter a valid amount, such as 150,50."
+                    "Enter a valid amount, such as 25.000,50."
                 );
                 return;
             }
@@ -282,5 +278,25 @@ public class NewTransactionDialog extends JDialog {
         );
 
         dispose();
+    }
+
+    private BigDecimal parseAmount(String amountText) {
+
+        if (amountText.matches(
+                "[+-]?\\d{1,3}(\\.\\d{3})+(,\\d{1,2})?")) {
+
+            amountText = amountText.replace(".", "");
+            amountText = amountText.replace(",", ".");
+
+        } else if (amountText.matches(
+                "[+-]?\\d+([,.]\\d{1,2})?")) {
+
+            amountText = amountText.replace(",", ".");
+
+        } else {
+            throw new NumberFormatException();
+        }
+
+        return new BigDecimal(amountText);
     }
 }
