@@ -45,12 +45,12 @@ public class SidePanel extends JPanel {
     private static final Color SECTION_COLOR = new Color(0xAEB5BA);
     private static final Color SELECTED_TEXT_COLOR = new Color(0xBEF34C);
     private static final Color SELECTED_BACKGROUND = new Color(0x293315);
-    private static final Color DIVIDER_COLOR = new Color(0x555B5D);    
-    private static final Font BUTTON_FONT = new Font("Inter Medium", Font.PLAIN, 17);
+    private static final Color DIVIDER_COLOR = new Color(0x555B5D);
+
+    private static final Font BUTTON_FONT = new Font("Inter", Font.BOLD, 17);
     private static final Font SECTION_FONT = new Font("Inter", Font.BOLD, 14);
 
     public SidePanel() {
-    	
         setOpaque(false);
         setPreferredSize(new Dimension(PANEL_WIDTH, PANEL_PREFERRED_HEIGHT));
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
@@ -63,99 +63,105 @@ public class SidePanel extends JPanel {
         JToggleButton overviewButton = new SideButton("Overview");
         JToggleButton performanceButton = new SideButton("Performance");
         JToggleButton investmentsButton = new SideButton("Investments");
-        JToggleButton costOfLivingButton = new SideButton("Cost of living");
+        JToggleButton costOfLivingButton = new SideButton("Cost Of Living");
 
-        configurarIcones(overviewButton, "OverviewIcon");
-        configurarIcones(performanceButton, "PerformanceIcon");
-        configurarIcones(investmentsButton, "InvestmentsIcon");
-        configurarIcones(costOfLivingButton, "CostOfLivingIcon");
+        configureIcons(overviewButton, "OverviewIcon");
+        configureIcons(performanceButton, "PerformanceIcon");
+        configureIcons(investmentsButton, "InvestmentsIcon");
+        configureIcons(costOfLivingButton, "CostOfLivingIcon");
 
         // Just one selection
         ButtonGroup navigation = new ButtonGroup();
-        
+
         navigation.add(overviewButton);
         navigation.add(performanceButton);
         navigation.add(investmentsButton);
         navigation.add(costOfLivingButton);
 
         // MAIN
-        add(criarTituloSecao("MAIN"));
+        add(createSectionTitle("MAIN"));
         add(Box.createVerticalStrut(SECTION_TITLE_GAP));
         add(overviewButton);
         add(Box.createVerticalStrut(SECTION_GAP));
 
         // ANALYSIS
-        add(criarTituloSecao("ANALYSIS"));
+        add(createSectionTitle("ANALYSIS"));
         add(Box.createVerticalStrut(SECTION_TITLE_GAP));
         add(performanceButton);
         add(Box.createVerticalStrut(BUTTON_GAP));
         add(investmentsButton);
         add(Box.createVerticalStrut(BUTTON_GAP));
         add(costOfLivingButton);
-        
+
         overviewButton.setSelected(true);
     }
-    private JLabel criarTituloSecao(String texto) {
-        JLabel titulo = new JLabel(texto);
-        
-        titulo.setFont(SECTION_FONT);
-        titulo.setForeground(SECTION_COLOR);
-        titulo.setAlignmentX(Component.LEFT_ALIGNMENT);
-        
-        return titulo;
+
+    private JLabel createSectionTitle(String text) {
+        JLabel title = new JLabel(text);
+
+        title.setFont(SECTION_FONT);
+        title.setForeground(SECTION_COLOR);
+        title.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        return title;
     }
 
     // Switch to selected
-    private void configurarIcones(JToggleButton botao, String nome) {
-        botao.setIcon(carregarIcone("/icons/" + nome + ".png"));
-        botao.setSelectedIcon(carregarIcone("/icons/" + nome + "_Selected.png"));
+    private void configureIcons(JToggleButton button, String name) {
+        button.setIcon(loadIcon("/icons_sidebar/" + name + ".png"));
+        button.setSelectedIcon(loadIcon("/icons_sidebar/" + name + "_Selected.png"));
     }
-    private ImageIcon carregarIcone(String caminho) {
-        URL arquivo = getClass().getResource(caminho);
 
-        if (arquivo == null) {
-            throw new IllegalStateException("Ícone não encontrado: " + caminho);
+    private ImageIcon loadIcon(String path) {
+        URL resource = getClass().getResource(path);
+
+        if (resource == null) {
+            throw new IllegalStateException("Icon not found: " + path);
         }
+
         BufferedImage original;
         try {
-            original = ImageIO.read(arquivo);
+            original = ImageIO.read(resource);
         } catch (IOException e) {
-            throw new IllegalStateException("Não foi possível abrir o ícone: " + caminho, e);
+            throw new IllegalStateException("Could not load icon: " + path, e);
         }
+
         if (original == null) {
-            throw new IllegalStateException("Formato de ícone inválido: " + caminho);
+            throw new IllegalStateException("Invalid icon format: " + path);
         }
-        double escala = Math.min(
+
+        double scale = Math.min(
             (double) ICON_SIZE / original.getWidth(),
             (double) ICON_SIZE / original.getHeight()
         );
 
-        int largura = Math.max(1, (int) Math.round(original.getWidth() * escala));
-        int altura = Math.max(1, (int) Math.round(original.getHeight() * escala));
-        int x = (ICON_SIZE - largura) / 2;
-        int y = (ICON_SIZE - altura) / 2;
+        int width = Math.max(1, (int) Math.round(original.getWidth() * scale));
+        int height = Math.max(1, (int) Math.round(original.getHeight() * scale));
+        int x = (ICON_SIZE - width) / 2;
+        int y = (ICON_SIZE - height) / 2;
 
-        BufferedImage imagem = new BufferedImage(
+        BufferedImage image = new BufferedImage(
             ICON_SIZE, ICON_SIZE, BufferedImage.TYPE_INT_ARGB
         );
 
-        Graphics2D g2 = imagem.createGraphics();
+        Graphics2D g2 = image.createGraphics();
         g2.setRenderingHint(
             RenderingHints.KEY_INTERPOLATION,
             RenderingHints.VALUE_INTERPOLATION_BICUBIC
         );
-        g2.drawImage(original, x, y, largura, altura, null);
+        g2.drawImage(original, x, y, width, height, null);
         g2.dispose();
 
-        return new ImageIcon(imagem);
+        return new ImageIcon(image);
     }
 
     // Characteristics for the buttons
     private static class SideButton extends JToggleButton {
 
         private static final long serialVersionUID = 1L;
-        private SideButton(String texto) {
-            super(texto);
+
+        private SideButton(String text) {
+            super(text);
 
             setFont(BUTTON_FONT);
             setForeground(TEXT_COLOR);
@@ -170,16 +176,17 @@ public class SidePanel extends JPanel {
             setBorderPainted(false);
             setFocusPainted(false);
 
-            Dimension tamanho = new Dimension(BUTTON_WIDTH, BUTTON_HEIGHT);
-            
-            setPreferredSize(tamanho);
-            setMinimumSize(tamanho);
-            setMaximumSize(tamanho);
+            Dimension size = new Dimension(BUTTON_WIDTH, BUTTON_HEIGHT);
+
+            setPreferredSize(size);
+            setMinimumSize(size);
+            setMaximumSize(size);
 
             addItemListener(event ->
                 setForeground(isSelected() ? SELECTED_TEXT_COLOR : TEXT_COLOR)
             );
         }
+
         @Override
         protected void paintComponent(Graphics g) {
             if (isSelected()) {
@@ -187,14 +194,15 @@ public class SidePanel extends JPanel {
                 g2.setRenderingHint(
                     RenderingHints.KEY_ANTIALIASING,
                     RenderingHints.VALUE_ANTIALIAS_ON
-                );              
+                );
                 g2.setColor(SELECTED_BACKGROUND);
-                double arco = BUTTON_CORNER_RADIUS * 2;
+                double arc = BUTTON_CORNER_RADIUS * 2;
                 g2.fill(new RoundRectangle2D.Double(
-                    0, 0, getWidth(), getHeight(), arco, arco
+                    0, 0, getWidth(), getHeight(), arc, arc
                 ));
                 g2.dispose();
             }
+
             // Overlay the background
             super.paintComponent(g);
         }

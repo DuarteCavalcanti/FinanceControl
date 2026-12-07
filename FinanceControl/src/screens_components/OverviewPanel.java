@@ -1,19 +1,32 @@
 package screens_components;
 
+import java.awt.AlphaComposite;
 import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.GridLayout;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
+import java.awt.RenderingHints;
 import java.math.BigDecimal;
+import java.net.URL;
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.Locale;
-
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.ImageIcon;
 import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-
+import javax.swing.JRootPane;
+import javax.swing.SwingUtilities;
 import model.Transaction;
 import model.TransactionType;
 import repository.TransactionRepository;
@@ -23,144 +36,210 @@ public class OverviewPanel extends JPanel {
 
     private static final long serialVersionUID = 1L;
 
-    private JButton newTransactionButton;
+    // Layout
+    private static final int DASHBOARD_MAX_WIDTH = 1280;
+    private static final int TOP_PADDING = 27;
+    private static final int SIDE_PADDING = 24;
+    private static final int BOTTOM_PADDING = TOP_PADDING;
+    private static final int HEADER_GAP = 28;
+    private static final int SECTION_GAP = 30;
+    private static final int CARD_GAP = 18;
+    private static final int CARD_HEIGHT = 128;
 
-    private SummaryCardPanel balanceCard;
-    private SummaryCardPanel incomeCard;
-    private SummaryCardPanel expensesCard;
-    private SummaryCardPanel investmentsCard;
-
-    private TransactionsPanel transactionsPanel;
-
-    private TransactionRepository transactionRepository;
-    private TransactionService transactionService;
+    // Colors
+    private static final Color TITLE_COLOR = new Color(0xF5F7F8);
+    private static final Color SUBTITLE_COLOR = new Color(0xAEB5BA);
+    private static final Color ACTION_BACKGROUND = new Color(0xB5FF2A);
+    private static final Color ACTION_TEXT = new Color(0x101112);
+    private static final Font TITLE_FONT = new Font("Inter", Font.BOLD, 38);
+    private static final Font SUBTITLE_FONT = new Font("Inter", Font.BOLD, 20);
+    private static final Font ACTION_FONT = new Font("Inter Medium", Font.BOLD, 17);
+    private final SummaryCardPanel balanceCard;
+    private final SummaryCardPanel incomeCard;
+    private final SummaryCardPanel expensesCard;
+    private final SummaryCardPanel investmentsCard;
+    private final TransactionsPanel transactionsPanel;
+    private final JPanel dashboard;
+    private final TransactionRepository transactionRepository;
+    private final TransactionService transactionService;
 
     public OverviewPanel() {
-        setLayout(new BorderLayout(0, 16));
-
+        setOpaque(false);
+        setLayout(new BorderLayout());
+        setBorder(BorderFactory.createEmptyBorder(
+            TOP_PADDING, SIDE_PADDING, BOTTOM_PADDING, SIDE_PADDING
+        ));
         transactionRepository = new TransactionRepository();
         transactionService = new TransactionService();
 
-        JPanel topPanel = new JPanel(new BorderLayout(0, 16));
-        add(topPanel, BorderLayout.NORTH);
+        dashboard = new JPanel(new BorderLayout(0, SECTION_GAP));
+        dashboard.setOpaque(false);
+        add(dashboard, BorderLayout.CENTER);
 
-        transactionsPanel = new TransactionsPanel();
-        add(transactionsPanel, BorderLayout.CENTER);
+        JPanel topPanel = new JPanel(new BorderLayout(0, HEADER_GAP));
+        topPanel.setOpaque(false);
+        topPanel.add(createHeader(), BorderLayout.NORTH);
+        dashboard.add(topPanel, BorderLayout.NORTH);
 
-        JPanel headerPanel = new JPanel(new BorderLayout());
-        topPanel.add(headerPanel, BorderLayout.NORTH);
-
-        JPanel titlePanel = new JPanel(new GridLayout(2, 1));
-
-        JLabel titleLabel = new JLabel("Overview");
-        titlePanel.add(titleLabel);
-
-        JLabel subtitleLabel = new JLabel(
-            "Your month, made clearer."
-        );
-        titlePanel.add(subtitleLabel);
-
-        headerPanel.add(titlePanel, BorderLayout.WEST);
-
-        newTransactionButton = new JButton("New transaction");
-        headerPanel.add(newTransactionButton, BorderLayout.EAST);
-
-        newTransactionButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-
-                NewTransactionDialog dialog =
-                    new NewTransactionDialog();
-
-                dialog.setTransactionRepository(
-                    transactionRepository
-                );
-
-                dialog.setLocationRelativeTo(OverviewPanel.this);
-                dialog.setVisible(true);
-
-                updateOverview();
-            }
-        });
-
-        JPanel summaryPanel = new JPanel(
-            new GridLayout(1, 4, 12, 0)
-        );
-
-        summaryPanel.setPreferredSize(new Dimension(0, 120));
+        JPanel summaryPanel = new JPanel(new GridLayout(1, 4, CARD_GAP, 0));
+        summaryPanel.setOpaque(false);
+        summaryPanel.setPreferredSize(new Dimension(0, CARD_HEIGHT));
         topPanel.add(summaryPanel, BorderLayout.CENTER);
 
-        balanceCard = new SummaryCardPanel(
-            "Monthly balance",
-            "View Performance"
-        );
+        balanceCard = new SummaryCardPanel("Monthly balance", "View Performance");
+        incomeCard = new SummaryCardPanel("Income", "View Income");
+        expensesCard = new SummaryCardPanel("Expenses", "View Expenses");
+        investmentsCard = new SummaryCardPanel("Investments", "View Investments");
         summaryPanel.add(balanceCard);
-
-        incomeCard = new SummaryCardPanel(
-            "Income",
-            "View Income"
-        );
         summaryPanel.add(incomeCard);
-
-        expensesCard = new SummaryCardPanel(
-            "Expenses",
-            "View Expenses"
-        );
         summaryPanel.add(expensesCard);
-
-        investmentsCard = new SummaryCardPanel(
-            "Investments",
-            "View Investments"
-        );
         summaryPanel.add(investmentsCard);
+
+        transactionsPanel = new TransactionsPanel();
+        dashboard.add(transactionsPanel, BorderLayout.CENTER);
 
         updateOverview();
     }
-
-    private void updateOverview() {
-
-        ArrayList<Transaction> transactions =
-            transactionRepository.getAll();
-
-        transactionsPanel.loadTransactions(transactions);
-
-        BigDecimal income = transactionService.calculateTotal(
-            transactions,
-            TransactionType.INCOME
-        );
-
-        BigDecimal expenses = transactionService.calculateTotal(
-            transactions,
-            TransactionType.EXPENSE
-        );
-
-        BigDecimal investments = transactionService.calculateTotal(
-            transactions,
-            TransactionType.INVESTMENT
-        );
-
-        BigDecimal balance =
-            transactionService.calculateBalance(transactions);
-
-        NumberFormat currencyFormatter =
-            NumberFormat.getCurrencyInstance(
-                Locale.forLanguageTag("pt-BR")
+    @Override
+    public void doLayout() {
+        super.doLayout();
+        int extraWidth = dashboard.getWidth() - DASHBOARD_MAX_WIDTH;
+        if (extraWidth > 0) {
+            dashboard.setBounds(
+                dashboard.getX() + extraWidth / 2, dashboard.getY(),
+                DASHBOARD_MAX_WIDTH, dashboard.getHeight()
             );
+        }
+    }
+    private JPanel createHeader() {
+        JPanel headerPanel = new JPanel(new BorderLayout(16, 0));
+        headerPanel.setOpaque(false);
 
-        incomeCard.setAmountText(
-            currencyFormatter.format(income)
-        );
+        JPanel titlePanel = new JPanel();
+        titlePanel.setOpaque(false);
+        titlePanel.setLayout(new BoxLayout(titlePanel, BoxLayout.Y_AXIS));
 
-        expensesCard.setAmountText(
-            currencyFormatter.format(expenses)
-        );
+        JLabel titleLabel = new JLabel("Overview");
+        titleLabel.setFont(TITLE_FONT);
+        titleLabel.setForeground(TITLE_COLOR);
+        titleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        titlePanel.add(titleLabel);
+        titlePanel.add(Box.createVerticalStrut(4));
 
-        investmentsCard.setAmountText(
-            currencyFormatter.format(investments)
-        );
+        JLabel subtitleLabel = new JLabel("Your month, made clearer.");
+        subtitleLabel.setFont(SUBTITLE_FONT);
+        subtitleLabel.setForeground(SUBTITLE_COLOR);
+        subtitleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        titlePanel.add(subtitleLabel);
+        headerPanel.add(titlePanel, BorderLayout.WEST);
 
-        balanceCard.setAmountText(
-            currencyFormatter.format(balance)
+        JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        actionPanel.setOpaque(false);
+        JButton newTransactionButton = new NewTransactionButton();
+        newTransactionButton.addActionListener(event -> openNewTransactionDialog());
+        actionPanel.add(newTransactionButton);
+        headerPanel.add(actionPanel, BorderLayout.EAST);
+
+        return headerPanel;
+    }
+    private void openNewTransactionDialog() {
+        NewTransactionDialog dialog = new NewTransactionDialog();
+        dialog.setTransactionRepository(transactionRepository);
+        dialog.setLocationRelativeTo(this);
+        showDimmed(this, dialog);
+        updateOverview();
+    }
+
+    static void showDimmed(Component parent, JDialog dialog) {
+        JRootPane rootPane = SwingUtilities.getRootPane(parent);
+        if (rootPane == null) {
+            dialog.setVisible(true);
+            return;
+        }
+
+        Component previousGlassPane = rootPane.getGlassPane();
+        boolean wasVisible = previousGlassPane.isVisible();
+
+        JComponent backdrop = new JComponent() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            protected void paintComponent(Graphics graphics) {
+                Graphics2D g2 = (Graphics2D) graphics.create();
+                g2.setComposite(AlphaComposite.SrcOver.derive(0.5f));
+                g2.setColor(Color.BLACK);
+                g2.fillRect(0, 0, getWidth(), getHeight());
+                g2.dispose();
+            }
+        };
+        backdrop.setOpaque(false);
+
+        try {
+            rootPane.setGlassPane(backdrop);
+            backdrop.setVisible(true);
+            // The modal call returns when the dialog closes.
+            dialog.setVisible(true);
+        } finally {
+            rootPane.setGlassPane(previousGlassPane);
+            previousGlassPane.setVisible(wasVisible);
+        }
+    }
+    private void updateOverview() {
+        ArrayList<Transaction> transactions = transactionRepository.getAll();
+        transactionsPanel.loadTransactions(transactions);
+        BigDecimal income = transactionService.calculateTotal(
+            transactions, TransactionType.INCOME
         );
+        BigDecimal expenses = transactionService.calculateTotal(
+            transactions, TransactionType.EXPENSE
+        );
+        BigDecimal investments = transactionService.calculateTotal(
+            transactions, TransactionType.INVESTMENT
+        );
+        BigDecimal balance = transactionService.calculateBalance(transactions);
+        NumberFormat currencyFormatter = NumberFormat.getCurrencyInstance(
+            Locale.forLanguageTag("pt-BR")
+        );
+        balanceCard.setAmountText(currencyFormatter.format(balance));
+        incomeCard.setAmountText(currencyFormatter.format(income));
+        expensesCard.setAmountText(currencyFormatter.format(expenses));
+        investmentsCard.setAmountText(currencyFormatter.format(investments));
+    }
+    private static class NewTransactionButton extends JButton {
+        private static final long serialVersionUID = 1L;
+        private static final int WIDTH = 233;
+        private static final int HEIGHT = 49;
+        private static final int CORNER_DIAMETER = 26;
+        private NewTransactionButton() {
+            super("New transaction", loadAddTransactionIcon());
+            setPreferredSize(new Dimension(WIDTH, HEIGHT));
+            setFont(ACTION_FONT);
+            setForeground(ACTION_TEXT);
+            setIconTextGap(24);
+            setContentAreaFilled(false);
+            setBorderPainted(false);
+            setFocusPainted(false);
+            setOpaque(false);
+        }
+        private static ImageIcon loadAddTransactionIcon() {
+            String path = "/icons_summarycards/AddTransactionIcon.png";
+            URL resource = OverviewPanel.class.getResource(path);
+            if (resource == null) {
+                throw new IllegalStateException("Icon not found: " + path);
+            }
+            return new ImageIcon(resource);
+        }
+        @Override
+        protected void paintComponent(Graphics graphics) {
+            Graphics2D g2 = (Graphics2D) graphics.create();
+            g2.setRenderingHint(
+                RenderingHints.KEY_ANTIALIASING,
+                RenderingHints.VALUE_ANTIALIAS_ON
+            );
+            g2.setColor(ACTION_BACKGROUND);
+            g2.fillRoundRect(0, 0, getWidth(), getHeight(), CORNER_DIAMETER, CORNER_DIAMETER);
+            g2.dispose();
+            super.paintComponent(graphics);
+        }
     }
 }
