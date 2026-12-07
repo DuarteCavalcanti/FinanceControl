@@ -1,6 +1,7 @@
 package main_screens;
 
 import java.awt.BorderLayout;
+import screens_components.SidePanel;
 import java.awt.Color;
 import java.awt.EventQueue;
 import javax.swing.JFrame;
@@ -35,5 +36,6 @@ public class StartPage extends JFrame {
         content.setBorder(new EmptyBorder(5, 5, 5, 5));
         setContentPane(content);
         content.setLayout(new BorderLayout(0, 0));
+        content.add(new SidePanel(), BorderLayout.WEST);
     }
 }
