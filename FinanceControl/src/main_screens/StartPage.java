@@ -3,15 +3,17 @@ package main_screens;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.EventQueue;
+
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.border.EmptyBorder;
+
+import screens_components.OverviewPanel;
 
 public class StartPage extends JFrame {
 
     private static final long serialVersionUID = 1L;
     private JPanel content;
-    
     public static void main(String[] args) {
         EventQueue.invokeLater(new Runnable() {
             @Override
@@ -35,5 +37,8 @@ public class StartPage extends JFrame {
         content.setBorder(new EmptyBorder(5, 5, 5, 5));
         setContentPane(content);
         content.setLayout(new BorderLayout(0, 0));
+        OverviewPanel overviewPanel = new OverviewPanel();
+
+        content.add(overviewPanel, BorderLayout.CENTER);
     }
 }
