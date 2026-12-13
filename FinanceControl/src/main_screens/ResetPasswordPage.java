@@ -24,6 +24,10 @@ public class ResetPasswordPage extends JFrame {
     }
 
     public ResetPasswordPage() {
+        this("");
+    }
+
+    public ResetPasswordPage(String email) {
         setTitle("FinanceControl - Reset Password");
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setSize(1100, 650);
@@ -34,7 +38,7 @@ public class ResetPasswordPage extends JFrame {
         backgroundPanel.setLayout(new GridBagLayout());
         setContentPane(backgroundPanel);
 
-        ResetPasswordPanel form = new ResetPasswordPanel();
+        ResetPasswordPanel form = new ResetPasswordPanel(email);
         GridBagConstraints formConstraints = new GridBagConstraints();
         formConstraints.gridx = 0;
         formConstraints.gridy = 0;

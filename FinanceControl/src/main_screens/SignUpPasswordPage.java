@@ -24,6 +24,10 @@ public class SignUpPasswordPage extends JFrame {
     }
 
     public SignUpPasswordPage() {
+        this("");
+    }
+
+    public SignUpPasswordPage(String email) {
         setTitle("FinanceControl - Sign Up");
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setSize(1100, 650);
@@ -34,7 +38,7 @@ public class SignUpPasswordPage extends JFrame {
         backgroundPanel.setLayout(new GridBagLayout());
         setContentPane(backgroundPanel);
 
-        SignUpPasswordPanel form = new SignUpPasswordPanel();
+        SignUpPasswordPanel form = new SignUpPasswordPanel(email);
         GridBagConstraints formConstraints = new GridBagConstraints();
         formConstraints.gridx = 0;
         formConstraints.gridy = 0;

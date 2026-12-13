@@ -4,86 +4,133 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.Locale;
 import model.User;
+import service.EmailValidation;
 import service.PasswordService;
 
 public class UserRepository {
+    private static final String REGISTER = "INSERT INTO users (email, password_hash) VALUES (?, ?)";
+    private static final String FIND_EMAIL = "SELECT id, email FROM users WHERE email = ?";
+    private static final String EMAIL_EXISTS = "SELECT id FROM users WHERE email = ?";
+    private static final String LOGIN = "SELECT id, email, password_hash FROM users WHERE email = ?";
+    private static final String UPDATE_PASSWORD = "UPDATE users SET password_hash = ? WHERE id = ?";
 
-    public User register(String username, String password) {
-        if (username == null || username.trim().length() < 3
-                || username.trim().length() > 50) {
-            throw new IllegalArgumentException("Username must have between 3 and 50 characters.");
+    public User register(String email, String password) {
+        requireEmail(email);
+        requirePassword(password);
+        email = EmailValidation.normalize(email);
+        String hash = PasswordService.createHash(password);
+        try (Connection connection = AuthenticationSchema.connect();
+                PreparedStatement insert = connection.prepareStatement(REGISTER);
+                PreparedStatement select = connection.prepareStatement(FIND_EMAIL)) {
+            connection.setAutoCommit(false);
+            try {
+                insert.setString(1, email);
+                insert.setString(2, hash);
+                insert.executeUpdate();
+                select.setString(1, email);
+                User user;
+                try (ResultSet result = select.executeQuery()) {
+                    if (!result.next()) {
+                        throw new SQLException("Unable to find the new account.");
+                    }
+                    user = readUser(result);
+                }
+                connection.commit();
+                return user;
+            } catch (SQLException exception) {
+                connection.rollback();
+                throw exception;
+            }
+        } catch (SQLException exception) {
+            throw databaseError(exception, "Unable to register the account.");
         }
+    }
 
+    public User login(String email, String password) {
+        if (!EmailValidation.isValid(email) || password == null) {
+            return null;
+        }
+        email = EmailValidation.normalize(email);
+        try (Connection connection = AuthenticationSchema.connect();
+                PreparedStatement statement = connection.prepareStatement(LOGIN)) {
+            statement.setString(1, email);
+            try (ResultSet result = statement.executeQuery()) {
+                if (result.next() && PasswordService.checkPassword(password, result.getString("password_hash"))) {
+                    return readUser(result);
+                }
+            }
+            return null;
+        } catch (SQLException exception) {
+            throw new IllegalStateException("Unable to check the login.", exception);
+        }
+    }
+
+    public boolean isEmailAvailable(String email) {
+        requireEmail(email);
+        email = EmailValidation.normalize(email);
+        try (Connection connection = AuthenticationSchema.connect();
+                PreparedStatement statement = connection.prepareStatement(EMAIL_EXISTS)) {
+            statement.setString(1, email);
+            try (ResultSet result = statement.executeQuery()) {
+                return !result.next();
+            }
+        } catch (SQLException exception) {
+            throw new IllegalStateException("Unable to check the email.", exception);
+        }
+    }
+
+    public User findByEmail(String email) {
+        requireEmail(email);
+        try (Connection connection = AuthenticationSchema.connect();
+                PreparedStatement statement = connection.prepareStatement(FIND_EMAIL)) {
+            statement.setString(1, EmailValidation.normalize(email));
+            try (ResultSet result = statement.executeQuery()) {
+                if (result.next()) {
+                    return readUser(result);
+                }
+            }
+            return null;
+        } catch (SQLException exception) {
+            throw new IllegalStateException("Unable to find the account.", exception);
+        }
+    }
+
+    public void updatePassword(int userId, String password) {
+        requirePassword(password);
+        String hash = PasswordService.createHash(password);
+        try (Connection connection = AuthenticationSchema.connect();
+                PreparedStatement statement = connection.prepareStatement(UPDATE_PASSWORD)) {
+            statement.setString(1, hash);
+            statement.setInt(2, userId);
+            if (statement.executeUpdate() != 1) {
+                throw new IllegalStateException("Unable to update the password.");
+            }
+        } catch (SQLException exception) {
+            throw new IllegalStateException("Unable to update the password.", exception);
+        }
+    }
+
+    private static User readUser(ResultSet result) throws SQLException {
+        return new User(result.getInt("id"), result.getString("email"));
+    }
+
+    private static void requireEmail(String email) {
+        if (!EmailValidation.isValid(email)) {
+            throw new IllegalArgumentException("Enter a valid email address.");
+        }
+    }
+
+    private static void requirePassword(String password) {
         if (password == null || password.length() < 8 || password.length() > 128) {
             throw new IllegalArgumentException("Password must have between 8 and 128 characters.");
         }
-
-        username = username.trim().toLowerCase(Locale.ROOT);
-        String passwordHash = PasswordService.createHash(password);
-
-        String insertSql = "INSERT INTO users (username, password_hash) VALUES (?, ?)";
-        String selectSql = "SELECT id FROM users WHERE username = ?";
-
-        try (Connection connection = Database.connect();
-                PreparedStatement insert = connection.prepareStatement(insertSql);
-                PreparedStatement select = connection.prepareStatement(selectSql)) {
-
-            insert.setString(1, username);
-            insert.setString(2, passwordHash);
-            insert.executeUpdate();
-
-            select.setString(1, username);
-
-            try (ResultSet result = select.executeQuery()) {
-                if (result.next()) {
-                    return new User(result.getInt("id"), username);
-                }
-            }
-
-            throw new IllegalStateException("Unable to find the new user.");
-        } catch (SQLException e) {
-            if (e.getErrorCode() == 19) {
-                throw new IllegalArgumentException("Username already exists.", e);
-            }
-            throw new IllegalStateException("Unable to register the user.", e);
-        }
     }
 
-    public User login(String username, String password) {
-        if (username == null || password == null) {
-            return null;
+    private static RuntimeException databaseError(SQLException exception, String message) {
+        if (exception.getErrorCode() == 19) {
+            return new IllegalArgumentException("This email is already registered.", exception);
         }
-
-        username = username.trim().toLowerCase(Locale.ROOT);
-
-        String sql = "SELECT id, username, password_hash FROM users WHERE username = ?";
-
-        try (Connection connection = Database.connect();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
-
-            statement.setString(1, username);
-
-            try (ResultSet result = statement.executeQuery()) {
-                if (result.next()) {
-                    boolean correctPassword = PasswordService.checkPassword(
-                        password, result.getString("password_hash")
-                    );
-
-                    if (correctPassword) {
-                        return new User(
-                            result.getInt("id"),
-                            result.getString("username")
-                        );
-                    }
-                }
-            }
-
-            return null;
-        } catch (SQLException e) {
-            throw new IllegalStateException("Unable to check the login.", e);
-        }
+        return new IllegalStateException(message, exception);
     }
 }
-

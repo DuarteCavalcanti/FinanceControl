@@ -10,9 +10,31 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 
-public class SignUpPasswordPanel extends JPanel {
+
+import java.awt.Window;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import javax.swing.JFrame;
+import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
+import service.EmailValidation;
+import service.LoginService;
+
+public class SignUpPasswordPanel extends JPanel implements ActionListener {
+    private final LoginService loginService = new LoginService();
+    private final String email;
+    private JPasswordField passwordField;
+    private JPasswordField confirmPasswordField;
+    private AuthRoundedButton nextButton;
+    private AuthRoundedButton backButton;
+
 
     public SignUpPasswordPanel() {
+        this("");
+    }
+
+    public SignUpPasswordPanel(String email) {
+        this.email = EmailValidation.normalize(email);
         setOpaque(false);
         setLayout(new BorderLayout());
 
@@ -34,7 +56,7 @@ public class SignUpPasswordPanel extends JPanel {
         passwordLabel.setBounds(31, 84, 352, 22);
         card.add(passwordLabel);
 
-        JPasswordField passwordField = new JPasswordField();
+        passwordField = new JPasswordField();
         passwordField.setFont(new Font("SansSerif", Font.PLAIN, 15));
         passwordField.setOpaque(false);
         passwordField.setForeground(new Color(238, 241, 239));
@@ -50,7 +72,7 @@ public class SignUpPasswordPanel extends JPanel {
         confirmPasswordLabel.setBounds(31, 170, 352, 22);
         card.add(confirmPasswordLabel);
 
-        JPasswordField confirmPasswordField = new JPasswordField();
+        confirmPasswordField = new JPasswordField();
         confirmPasswordField.setFont(new Font("SansSerif", Font.PLAIN, 15));
         confirmPasswordField.setOpaque(false);
         confirmPasswordField.setForeground(new Color(238, 241, 239));
@@ -60,16 +82,56 @@ public class SignUpPasswordPanel extends JPanel {
         confirmPasswordLabel.setLabelFor(confirmPasswordField);
         card.add(confirmPasswordField);
 
-        AuthRoundedButton nextButton = new AuthRoundedButton();
+        nextButton = new AuthRoundedButton();
         nextButton.setText("Next");
         nextButton.setBackground(new Color(183, 255, 38));
         nextButton.setForeground(new Color(18, 22, 17));
         nextButton.setBounds(31, 259, 352, 40);
         card.add(nextButton);
 
-        AuthRoundedButton backButton = new AuthRoundedButton();
+        backButton = new AuthRoundedButton();
         backButton.setText("Back");
         backButton.setBounds(31, 307, 352, 40);
         card.add(backButton);
+        passwordField.addActionListener(this);
+        confirmPasswordField.addActionListener(this);
+        nextButton.addActionListener(this);
+        backButton.addActionListener(this);
     }
+
+    @Override
+    public void actionPerformed(ActionEvent event) {
+        if (event.getSource() == backButton) {
+            passwordField.setText("");
+            confirmPasswordField.setText("");
+            showPage(new main_screens.SignUpEmailPage(email));
+            return;
+        }
+        if (!EmailValidation.isValid(email)) {
+            JOptionPane.showMessageDialog(this, "Enter your email first.");
+            showPage(new main_screens.SignUpEmailPage());
+            return;
+        }
+        String password = new String(passwordField.getPassword());
+        String confirmation = new String(confirmPasswordField.getPassword());
+        String message = loginService.register(email, password, confirmation);
+        if (message.length() > 0) {
+            JOptionPane.showMessageDialog(this, message);
+            return;
+        }
+        passwordField.setText("");
+        confirmPasswordField.setText("");
+        JOptionPane.showMessageDialog(this, "Account created successfully. Sign in to continue.");
+        showPage(new main_screens.LoginPage(email));
+    }
+
+    private void showPage(JFrame page) {
+        Window previous = SwingUtilities.getWindowAncestor(this);
+        page.setLocationRelativeTo(previous);
+        page.setVisible(true);
+        if (previous != null) {
+            previous.dispose();
+        }
+    }
+
 }

@@ -24,6 +24,10 @@ public class SignUpEmailPage extends JFrame {
     }
 
     public SignUpEmailPage() {
+        this("");
+    }
+
+    public SignUpEmailPage(String email) {
         setTitle("FinanceControl - Sign Up");
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setSize(1100, 650);
@@ -34,7 +38,7 @@ public class SignUpEmailPage extends JFrame {
         backgroundPanel.setLayout(new GridBagLayout());
         setContentPane(backgroundPanel);
 
-        SignUpEmailPanel form = new SignUpEmailPanel();
+        SignUpEmailPanel form = new SignUpEmailPanel(email);
         GridBagConstraints formConstraints = new GridBagConstraints();
         formConstraints.gridx = 0;
         formConstraints.gridy = 0;

@@ -24,6 +24,10 @@ public class LoginPage extends JFrame {
     }
 
     public LoginPage() {
+        this("");
+    }
+
+    public LoginPage(String email) {
         setTitle("FinanceControl - Sign In");
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setSize(1100, 650);
@@ -34,7 +38,7 @@ public class LoginPage extends JFrame {
         backgroundPanel.setLayout(new GridBagLayout());
         setContentPane(backgroundPanel);
 
-        LoginPanel form = new LoginPanel();
+        LoginPanel form = new LoginPanel(email);
         GridBagConstraints formConstraints = new GridBagConstraints();
         formConstraints.gridx = 0;
         formConstraints.gridy = 0;

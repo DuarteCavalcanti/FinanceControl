@@ -10,9 +10,28 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 
-public class SignUpEmailPanel extends JPanel {
+
+import java.awt.Window;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import javax.swing.JFrame;
+import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
+import service.EmailValidation;
+import service.LoginService;
+
+public class SignUpEmailPanel extends JPanel implements ActionListener {
+    private final LoginService loginService = new LoginService();
+    private JTextField emailField;
+    private AuthRoundedButton nextButton;
+    private AuthRoundedButton backButton;
+
 
     public SignUpEmailPanel() {
+        this("");
+    }
+
+    public SignUpEmailPanel(String email) {
         setOpaque(false);
         setLayout(new BorderLayout());
 
@@ -34,7 +53,7 @@ public class SignUpEmailPanel extends JPanel {
         emailLabel.setBounds(31, 84, 352, 22);
         card.add(emailLabel);
 
-        JTextField emailField = new JTextField();
+        emailField = new JTextField();
         emailField.setFont(new Font("SansSerif", Font.PLAIN, 15));
         emailField.setOpaque(false);
         emailField.setForeground(new Color(238, 241, 239));
@@ -44,16 +63,44 @@ public class SignUpEmailPanel extends JPanel {
         emailLabel.setLabelFor(emailField);
         card.add(emailField);
 
-        AuthRoundedButton nextButton = new AuthRoundedButton();
+        nextButton = new AuthRoundedButton();
         nextButton.setText("Next");
         nextButton.setBackground(new Color(183, 255, 38));
         nextButton.setForeground(new Color(18, 22, 17));
         nextButton.setBounds(31, 185, 352, 40);
         card.add(nextButton);
 
-        AuthRoundedButton backButton = new AuthRoundedButton();
+        backButton = new AuthRoundedButton();
         backButton.setText("Back");
         backButton.setBounds(31, 233, 352, 40);
         card.add(backButton);
+        emailField.setText(EmailValidation.normalize(email));
+        emailField.addActionListener(this);
+        nextButton.addActionListener(this);
+        backButton.addActionListener(this);
     }
+
+    @Override
+    public void actionPerformed(ActionEvent event) {
+        if (event.getSource() == backButton) {
+            showPage(new main_screens.LoginPage(emailField.getText()));
+            return;
+        }
+        String message = loginService.validateRegistrationEmail(emailField.getText());
+        if (message.length() > 0) {
+            JOptionPane.showMessageDialog(this, message);
+            return;
+        }
+        showPage(new main_screens.SignUpPasswordPage(EmailValidation.normalize(emailField.getText())));
+    }
+
+    private void showPage(JFrame page) {
+        Window previous = SwingUtilities.getWindowAncestor(this);
+        page.setLocationRelativeTo(previous);
+        page.setVisible(true);
+        if (previous != null) {
+            previous.dispose();
+        }
+    }
+
 }
