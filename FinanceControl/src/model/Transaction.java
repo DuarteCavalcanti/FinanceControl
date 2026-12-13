@@ -1,19 +1,15 @@
 package model;
 
-import java.math.BigDecimal;
-import java.time.LocalDate;
-
 public class Transaction {
 
     private String description;
-    private BigDecimal amount;
-    private LocalDate date;
+    private double amount;
+    private String date;
     private String category;
-    private TransactionType type;
+    private int type;
 
-    public Transaction(String description, BigDecimal amount,
-            LocalDate date, String category, TransactionType type) {
-
+    public Transaction(String description, double amount, String date,
+            String category, int type) {
         this.description = description;
         this.amount = amount;
         this.date = date;
@@ -25,11 +21,11 @@ public class Transaction {
         return description;
     }
 
-    public BigDecimal getAmount() {
+    public double getAmount() {
         return amount;
     }
 
-    public LocalDate getDate() {
+    public String getDate() {
         return date;
     }
 
@@ -37,7 +33,7 @@ public class Transaction {
         return category;
     }
 
-    public TransactionType getType() {
+    public int getType() {
         return type;
     }
 }

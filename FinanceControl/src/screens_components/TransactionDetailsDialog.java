@@ -14,9 +14,7 @@ import java.awt.LayoutManager;
 import java.awt.RenderingHints;
 import java.awt.event.KeyEvent;
 import java.awt.geom.RoundRectangle2D;
-import java.math.BigDecimal;
 import java.text.NumberFormat;
-import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -46,7 +44,6 @@ public class TransactionDetailsDialog extends JDialog {
     private static final Font TITLE_FONT = new Font("Inter", Font.BOLD, 28);
     private static final Font AMOUNT_FONT = new Font("Inter", Font.BOLD, 36);
     private static final Font BODY_FONT = new Font("Inter", Font.BOLD, 17);
-    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final String UNSPECIFIED = "Not specified";
     private final JLabel descriptionLabel = new JLabel();
     private final JLabel amountLabel = new JLabel();
@@ -142,34 +139,39 @@ public class TransactionDetailsDialog extends JDialog {
         descriptionLabel.setText(description);
         descriptionLabel.setToolTipText(description);
 
-        TransactionType type = transaction.getType();
-        BigDecimal amount = transaction.getAmount();
+        int type = transaction.getType();
+        double amount = transaction.getAmount();
         NumberFormat currency = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("pt-BR"));
 
         String sign = "";
-        if (amount.signum() < 0 || (amount.signum() > 0 && type != null && type != TransactionType.INCOME)) {
+        if (amount < 0 || (amount > 0 && type != 0 && type != TransactionType.INCOME)) {
             sign = "\u2212 ";
-        } else if (amount.signum() > 0 && type == TransactionType.INCOME) {
+        } else if (amount > 0 && type == TransactionType.INCOME) {
             sign = "+ ";
         }
 
-        amountLabel.setText(sign + currency.format(amount.abs()));
+        if (amount < 0) {
+            amount = -amount;
+        }
+        amountLabel.setText(sign + currency.format(amount));
         amountLabel.setForeground(amountColor(type));
-        dateValueLabel.setText(transaction.getDate().format(DATE_FORMAT));
+        dateValueLabel.setText(transaction.getDate());
 
         categoryLabel.setText(type == TransactionType.INVESTMENT ? "Type" : "Category");
         String category = transaction.getCategory();
-        categoryValueLabel.setText(category == null || category.isBlank() ? UNSPECIFIED : category);
+        categoryValueLabel.setText(category == null || category.trim().length() == 0 ? UNSPECIFIED : category);
     }
-    private static Color amountColor(TransactionType type) {
-        if (type == null) {
-            return TEXT_COLOR;
+    private static Color amountColor(int type) {
+        if (type == TransactionType.INCOME) {
+            return INCOME_COLOR;
         }
-        return switch (type) {
-            case INCOME -> INCOME_COLOR;
-            case EXPENSE -> EXPENSE_COLOR;
-            case INVESTMENT -> INVESTMENT_COLOR;
-        };
+        if (type == TransactionType.EXPENSE) {
+            return EXPENSE_COLOR;
+        }
+        if (type == TransactionType.INVESTMENT) {
+            return INVESTMENT_COLOR;
+        }
+        return TEXT_COLOR;
     }
     private static void styleBodyLabel(JLabel label, Color color) {
         label.setFont(BODY_FONT);

@@ -18,11 +18,8 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.RoundRectangle2D;
-import java.math.BigDecimal;
 import java.net.URL;
 import java.text.NumberFormat;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.Locale;
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
@@ -76,16 +73,18 @@ public class TransactionsPanel extends JPanel {
     private static final int DETAILS_COLUMN = 4;
     private static final String[] COLUMN_NAMES = {"Date", "Description", "Category", "Amount", ""};
     private static final String EMPTY_MESSAGE = "Your activity for this month will appear here.";
-    private static final DateTimeFormatter DATE_FORMAT =
-        DateTimeFormatter.ofPattern("MMM dd", Locale.ENGLISH);
+    private static final String[] MONTH_NAMES = {
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+    };
     private final NumberFormat currencyFormat =
         NumberFormat.getCurrencyInstance(Locale.forLanguageTag("pt-BR"));
     private final DefaultTableModel tableModel;
     private final JTable transactionsTable;
     private final ImageIcon detailsIcon = loadDetailsIcon();
-    private ArrayList<Transaction> transactions = new ArrayList<>();
-    private final ArrayList<Transaction> displayedTransactions = new ArrayList<>();
-    private TransactionType selectedType;
+    private Transaction[] transactions = new Transaction[0];
+    private Transaction[] displayedTransactions = new Transaction[0];
+    private int selectedType;
 
     public TransactionsPanel() {
         setOpaque(false);
@@ -108,7 +107,7 @@ public class TransactionsPanel extends JPanel {
             @Override
             protected void paintComponent(Graphics graphics) {
                 super.paintComponent(graphics);
-                if (transactions.isEmpty()) {
+                if (transactions.length == 0) {
                     paintEmptyMessage(graphics, getVisibleRect());
                 }
             }
@@ -172,7 +171,7 @@ public class TransactionsPanel extends JPanel {
         filters.setMaximumSize(filterSize);
 
         ButtonGroup group = new ButtonGroup();
-        addFilter(filters, group, "All", null, true);
+        addFilter(filters, group, "All", 0, true);
         addFilter(filters, group, "Income", TransactionType.INCOME, false);
         addFilter(filters, group, "Expenses", TransactionType.EXPENSE, false);
         addFilter(filters, group, "Investments", TransactionType.INVESTMENT, false);
@@ -181,7 +180,7 @@ public class TransactionsPanel extends JPanel {
         return topPanel;
     }
     private void addFilter(JPanel panel, ButtonGroup group, String text,
-            TransactionType type, boolean initiallySelected) {
+            int type, boolean initiallySelected) {
         JToggleButton button = new JToggleButton(text, initiallySelected) {
             private static final long serialVersionUID = 1L;
 
@@ -282,15 +281,18 @@ public class TransactionsPanel extends JPanel {
         }
         int modelRow = transactionsTable.convertRowIndexToModel(viewRow);
         TransactionDetailsDialog dialog = new TransactionDetailsDialog();
-        dialog.setTransaction(displayedTransactions.get(modelRow));
+        dialog.setTransaction(displayedTransactions[modelRow]);
         dialog.setLocationRelativeTo(SwingUtilities.getWindowAncestor(this));
         OverviewPanel.showDimmed(this, dialog);
     }
-    public void loadTransactions(ArrayList<Transaction> transactions) {
-        this.transactions = new ArrayList<>(transactions);
+    public void loadTransactions(Transaction[] transactions) {
+        this.transactions = new Transaction[transactions.length];
+        for (int i = 0; i < transactions.length; i++) {
+            this.transactions[i] = transactions[i];
+        }
         updateTable();
         transactionsTable.getAccessibleContext().setAccessibleDescription(
-            this.transactions.isEmpty() ? EMPTY_MESSAGE : null
+            this.transactions.length == 0 ? EMPTY_MESSAGE : null
         );
         transactionsTable.repaint();
     }
@@ -314,16 +316,21 @@ public class TransactionsPanel extends JPanel {
     }
     private void updateTable() {
         tableModel.setRowCount(0);
-        displayedTransactions.clear();
+        displayedTransactions = new Transaction[transactions.length];
+        int displayedIndex = 0;
 
         for (Transaction transaction : transactions) {
-            if (selectedType != null && transaction.getType() != selectedType) {
+            if (transaction == null) {
+                continue;
+            }
+            if (selectedType != 0 && transaction.getType() != selectedType) {
                 continue;
             }
             String category = transaction.getCategory();
-            displayedTransactions.add(transaction);
+            displayedTransactions[displayedIndex] = transaction;
+            displayedIndex++;
             tableModel.addRow(new Object[] {
-                transaction.getDate().format(DATE_FORMAT),
+                formatDate(transaction.getDate()),
                 transaction.getDescription(),
                 category == null ? "" : category,
                 formatAmount(transaction),
@@ -332,15 +339,37 @@ public class TransactionsPanel extends JPanel {
         }
     }
     private String formatAmount(Transaction transaction) {
-        BigDecimal amount = transaction.getAmount();
-        TransactionType type = transaction.getType();
-        if (amount.signum() == 0 || type == null) {
+        double amount = transaction.getAmount();
+        int type = transaction.getType();
+        if (amount == 0 || type == 0) {
             return currencyFormat.format(amount);
         }
-        String sign = amount.signum() < 0 || type != TransactionType.INCOME ? "\u2212 " : "+ ";
-        return sign + currencyFormat.format(amount.abs());
+        String sign = amount < 0 || type != TransactionType.INCOME ? "\u2212 " : "+ ";
+        if (amount < 0) {
+            amount = -amount;
+        }
+        return sign + currencyFormat.format(amount);
     }
-    private static Color amountColor(TransactionType type) {
+    private static String formatDate(String date) {
+        if (date == null) {
+            return "";
+        }
+        if (date.length() != 10) {
+            return date;
+        }
+
+        try {
+            int month = Integer.parseInt(date.substring(3, 5));
+            if (month < 1 || month > 12) {
+                return date;
+            }
+            return MONTH_NAMES[month - 1] + " " + date.substring(0, 2);
+        } catch (NumberFormatException e) {
+            return date;
+        }
+    }
+
+    private static Color amountColor(int type) {
         if (type == TransactionType.INCOME) {
             return INCOME_COLOR;
         }
@@ -385,7 +414,7 @@ public class TransactionsPanel extends JPanel {
             super.getTableCellRendererComponent(table, value, selected, false, row, column);
 
             int modelColumn = table.convertColumnIndexToModel(column);
-            categoryPill = modelColumn == CATEGORY_COLUMN && !getText().isEmpty();
+            categoryPill = modelColumn == CATEGORY_COLUMN && getText().length() > 0;
             setFont(categoryPill ? CATEGORY_FONT : TABLE_FONT);
             setOpaque(!categoryPill);
             setBackground(selected ? ROW_SELECTION : PANEL_BACKGROUND);
@@ -396,7 +425,7 @@ public class TransactionsPanel extends JPanel {
 
             if (modelColumn == AMOUNT_COLUMN) {
                 int modelRow = table.convertRowIndexToModel(row);
-                setForeground(amountColor(displayedTransactions.get(modelRow).getType()));
+                setForeground(amountColor(displayedTransactions[modelRow].getType()));
             } else if (modelColumn == DETAILS_COLUMN) {
                 setHorizontalAlignment(SwingConstants.CENTER);
                 setForeground(MUTED_COLOR);

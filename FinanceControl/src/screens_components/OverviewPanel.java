@@ -11,10 +11,9 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
 import java.awt.RenderingHints;
-import java.math.BigDecimal;
 import java.net.URL;
 import java.text.NumberFormat;
-import java.util.ArrayList;
+import java.time.YearMonth;
 import java.util.Locale;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -24,6 +23,7 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JRootPane;
 import javax.swing.SwingUtilities;
@@ -62,14 +62,19 @@ public class OverviewPanel extends JPanel {
     private final JPanel dashboard;
     private final TransactionRepository transactionRepository;
     private final TransactionService transactionService;
+    private YearMonth selectedMonth = YearMonth.now();
 
     public OverviewPanel() {
+        this(0);
+    }
+
+    public OverviewPanel(int userId) {
         setOpaque(false);
         setLayout(new BorderLayout());
         setBorder(BorderFactory.createEmptyBorder(
             TOP_PADDING, SIDE_PADDING, BOTTOM_PADDING, SIDE_PADDING
         ));
-        transactionRepository = new TransactionRepository();
+        transactionRepository = new TransactionRepository(userId);
         transactionService = new TransactionService();
 
         dashboard = new JPanel(new BorderLayout(0, SECTION_GAP));
@@ -184,26 +189,43 @@ public class OverviewPanel extends JPanel {
             previousGlassPane.setVisible(wasVisible);
         }
     }
+    public void setSelectedMonth(YearMonth selectedMonth) {
+        if (selectedMonth == null) {
+            throw new IllegalArgumentException("Select a month.");
+        }
+
+        this.selectedMonth = selectedMonth;
+        updateOverview();
+    }
+
     private void updateOverview() {
-        ArrayList<Transaction> transactions = transactionRepository.getAll();
-        transactionsPanel.loadTransactions(transactions);
-        BigDecimal income = transactionService.calculateTotal(
-            transactions, TransactionType.INCOME
-        );
-        BigDecimal expenses = transactionService.calculateTotal(
-            transactions, TransactionType.EXPENSE
-        );
-        BigDecimal investments = transactionService.calculateTotal(
-            transactions, TransactionType.INVESTMENT
-        );
-        BigDecimal balance = transactionService.calculateBalance(transactions);
-        NumberFormat currencyFormatter = NumberFormat.getCurrencyInstance(
-            Locale.forLanguageTag("pt-BR")
-        );
-        balanceCard.setAmountText(currencyFormatter.format(balance));
-        incomeCard.setAmountText(currencyFormatter.format(income));
-        expensesCard.setAmountText(currencyFormatter.format(expenses));
-        investmentsCard.setAmountText(currencyFormatter.format(investments));
+        try {
+            Transaction[] transactions = transactionService.filterByMonth(
+                transactionRepository.getAll(),
+                selectedMonth.getMonthValue(),
+                selectedMonth.getYear()
+            );
+            transactionsPanel.loadTransactions(transactions);
+            double income = transactionService.calculateTotal(
+                transactions, TransactionType.INCOME
+            );
+            double expenses = transactionService.calculateTotal(
+                transactions, TransactionType.EXPENSE
+            );
+            double investments = transactionService.calculateTotal(
+                transactions, TransactionType.INVESTMENT
+            );
+            double balance = transactionService.calculateBalance(transactions);
+            NumberFormat currencyFormatter = NumberFormat.getCurrencyInstance(
+                Locale.forLanguageTag("pt-BR")
+            );
+            balanceCard.setAmountText(currencyFormatter.format(balance));
+            incomeCard.setAmountText(currencyFormatter.format(income));
+            expensesCard.setAmountText(currencyFormatter.format(expenses));
+            investmentsCard.setAmountText(currencyFormatter.format(investments));
+        } catch (IllegalStateException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage());
+        }
     }
     private static class NewTransactionButton extends JButton {
         private static final long serialVersionUID = 1L;

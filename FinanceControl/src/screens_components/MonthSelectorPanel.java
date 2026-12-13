@@ -39,6 +39,7 @@ public class MonthSelectorPanel extends JPanel {
         DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH);
     private YearMonth selectedMonth = YearMonth.now();
     private final JLabel monthLabel;
+    private OverviewPanel overviewPanel;
 
     public MonthSelectorPanel() {
         setOpaque(false);
@@ -70,6 +71,18 @@ public class MonthSelectorPanel extends JPanel {
     private void changeMonth(int months) {
         selectedMonth = selectedMonth.plusMonths(months);
         monthLabel.setText(selectedMonth.format(MONTH_FORMATTER));
+
+        if (overviewPanel != null) {
+            overviewPanel.setSelectedMonth(selectedMonth);
+        }
+    }
+
+    public void setOverviewPanel(OverviewPanel overviewPanel) {
+        this.overviewPanel = overviewPanel;
+
+        if (overviewPanel != null) {
+            overviewPanel.setSelectedMonth(selectedMonth);
+        }
     }
 
     public YearMonth getSelectedMonth() {

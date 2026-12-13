@@ -20,11 +20,7 @@ import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.event.KeyEvent;
 import java.awt.geom.RoundRectangle2D;
-import java.math.BigDecimal;
 import java.text.ParseException;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.util.Date;
 import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
 import javax.swing.DefaultComboBoxModel;
@@ -279,16 +275,16 @@ public class NewTransactionDialog extends JDialog {
     private void validateForm() {
         String description = descriptionField.getText().trim();
         String amountText = amountField.getText().trim();
-        String descriptionError = description.isEmpty() ? "Enter a description." : "";
+        String descriptionError = description.length() == 0 ? "Enter a description." : "";
 
-        BigDecimal amount = null;
+        double amount = 0;
         String amountError = "";
-        if (amountText.isEmpty()) {
+        if (amountText.length() == 0) {
             amountError = "Enter an amount.";
         } else {
             try {
                 amount = parseAmount(amountText);
-                if (amount.signum() <= 0) {
+                if (amount <= 0) {
                     amountError = "The amount must be greater than zero.";
                 }
             } catch (NumberFormatException e) {
@@ -296,17 +292,16 @@ public class NewTransactionDialog extends JDialog {
             }
         }
 
-        LocalDate date = null;
+        String date = null;
         String dateError = "";
-        if (dateTextField.getText().isBlank()) {
+        if (dateTextField.getText().trim().length() == 0) {
             dateError = "Select a date.";
         } else {
             try {
                 dateSpinner.commitEdit();
-                Date selectedDate = (Date) dateSpinner.getValue();
-                date = selectedDate.toInstant()
-                    .atZone(ZoneId.systemDefault())
-                    .toLocalDate();
+                JSpinner.DateEditor dateEditor =
+                    (JSpinner.DateEditor) dateSpinner.getEditor();
+                date = dateEditor.getFormat().format(dateSpinner.getValue());
             } catch (ParseException e) {
                 dateError = "Enter a valid date (DD/MM/YYYY).";
             }
@@ -315,11 +310,11 @@ public class NewTransactionDialog extends JDialog {
         descriptionInput.setError(descriptionError);
         amountInput.setError(amountError);
         dateInput.setError(dateError);
-        if (!descriptionError.isEmpty() || !amountError.isEmpty() || !dateError.isEmpty()) {
+        if (descriptionError.length() > 0 || amountError.length() > 0 || dateError.length() > 0) {
             return;
         }
 
-        TransactionType type = null;
+        int type = 0;
         if (expenseButton.isSelected()) {
             type = TransactionType.EXPENSE;
         } else if (incomeButton.isSelected()) {
@@ -343,7 +338,7 @@ public class NewTransactionDialog extends JDialog {
             new TransactionService();
         String errorMessage =
             transactionService.validateTransaction(transaction);
-        if (!errorMessage.isEmpty()) {
+        if (errorMessage.length() > 0) {
             JOptionPane.showMessageDialog(this, errorMessage);
             return;
         }
@@ -354,7 +349,12 @@ public class NewTransactionDialog extends JDialog {
             );
             return;
         }
-        transactionRepository.add(transaction);
+        try {
+            transactionRepository.add(transaction);
+        } catch (IllegalStateException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage());
+            return;
+        }
 
         JOptionPane.showMessageDialog(
             this,
@@ -362,7 +362,7 @@ public class NewTransactionDialog extends JDialog {
         );
         dispose();
     }
-    private BigDecimal parseAmount(String amountText) {
+    private double parseAmount(String amountText) {
         if (amountText.matches(
                 "[+-]?\\d{1,3}(\\.\\d{3})+(,\\d{1,2})?")) {
             amountText = amountText.replace(".", "");
@@ -373,7 +373,11 @@ public class NewTransactionDialog extends JDialog {
         } else {
             throw new NumberFormatException();
         }
-        return new BigDecimal(amountText);
+        double amount = Double.parseDouble(amountText);
+        if (amount < -Double.MAX_VALUE || amount > Double.MAX_VALUE) {
+            throw new NumberFormatException();
+        }
+        return amount;
     }
     private static void paintSurface(Graphics graphics, int width, int height, int arc,
             Color fill, Color border) {
@@ -429,7 +433,7 @@ public class NewTransactionDialog extends JDialog {
 
         private void setError(String message) {
             errorLabel.setText(message);
-            surface.invalid = !message.isEmpty();
+            surface.invalid = message.length() > 0;
             surface.repaint();
             input.getAccessibleContext().setAccessibleDescription(surface.invalid ? message : null);
         }
