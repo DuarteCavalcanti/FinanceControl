@@ -1,166 +1,154 @@
 package screens_components;
 
-import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Font;
 import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
-import java.awt.Image;
-import java.awt.Insets;
-import java.awt.RenderingHints;
-import java.awt.geom.RoundRectangle2D;
-import java.net.URL;
+import java.awt.LayoutManager;
+
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.SwingConstants;
 
-public class SummaryCardPanel extends JPanel {
-
+public class SummaryCardPanel extends RoundedPanel {
     private static final long serialVersionUID = 1L;
 
-    // Colors
-    private static final Color CARD_BACKGROUND = new Color(0x161917);
-    private static final Color CARD_BORDER = new Color(0x343A37);
-    private static final Color TEXT_COLOR = new Color(0xF5F7F8);
-    private static final Color LINK_COLOR = new Color(0xBEF34C);
-    private static final int CORNER_DIAMETER = 30;
-    private static final int COMPACT_WIDTH = 235;
-    private static final int COMPACT_ICON_SIZE = 32;
     private final JLabel titleLabel;
     private final JLabel amountLabel;
     private final JButton detailsButton;
     private final JLabel iconLabel;
     private final ImageIcon fullIcon;
-    private final ImageIcon compactIcon;
+    private final ImageIcon smallIcon;
     private boolean compact;
 
     public SummaryCardPanel() {
         this("Title", "View");
     }
-    public SummaryCardPanel(String title, String buttonText) {
-        setOpaque(false);
-        setLayout(new BorderLayout());
-        fullIcon = loadIcon(title);
-        compactIcon = fullIcon == null ? null : scaleIcon(fullIcon, COMPACT_ICON_SIZE);
+
+    public SummaryCardPanel(String title, String linkText) {
+        super(new BorderLayout(), UiStyle.BACKGROUND, UiStyle.BORDER, 30);
+        fullIcon = loadCardIcon(title);
+        if (fullIcon == null) {
+            smallIcon = null;
+        } else {
+            smallIcon = UiStyle.scaleIcon(fullIcon, 32);
+        }
         iconLabel = new JLabel(fullIcon);
         if (fullIcon != null) {
             add(iconLabel, BorderLayout.WEST);
         }
-        titleLabel = new JLabel(title);
-        titleLabel.setForeground(TEXT_COLOR);
-        amountLabel = new JLabel("R$ 0,00");
-        amountLabel.setForeground(TEXT_COLOR);
-        detailsButton = new JButton(
-            buttonText == null || buttonText.isEmpty() ? buttonText : buttonText + " \u2192"
-        );
-        detailsButton.getAccessibleContext().setAccessibleName(buttonText);
-        detailsButton.setHorizontalAlignment(SwingConstants.LEFT);
-        detailsButton.setForeground(LINK_COLOR);
-        detailsButton.setContentAreaFilled(false);
-        detailsButton.setOpaque(false);
+
+        JPanel text = new JPanel();
+        text.setOpaque(false);
+        text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
+
+        titleLabel = UiStyle.label(title, UiStyle.BODY, UiStyle.TEXT);
+        amountLabel = UiStyle.label("R$ 0,00", UiStyle.BODY, UiStyle.TEXT);
+        titleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        amountLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        detailsButton = new JButton(linkText);
+        if (linkText != null && !linkText.isEmpty()) {
+            detailsButton.setText(linkText + " \u2192");
+        }
+        detailsButton.setForeground(UiStyle.GREEN);
         detailsButton.setBorder(BorderFactory.createEmptyBorder());
-        detailsButton.setBorderPainted(false);
+        detailsButton.setContentAreaFilled(false);
+        detailsButton.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JPanel textPanel = new JPanel(new GridBagLayout());
-        textPanel.setOpaque(false);
-        GridBagConstraints row = new GridBagConstraints();
-        row.gridx = 0;
-        row.gridy = 0;
-        row.weightx = 1;
-        row.fill = GridBagConstraints.HORIZONTAL;
-        row.insets = new Insets(0, 0, 3, 0);
-        textPanel.add(titleLabel, row);
+        text.add(titleLabel);
+        text.add(Box.createVerticalStrut(3));
+        text.add(amountLabel);
+        text.add(Box.createVerticalStrut(6));
+        text.add(detailsButton);
 
-        row.gridy++;
-        row.insets = new Insets(0, 0, 6, 0);
-        textPanel.add(amountLabel, row);
-
-        row.gridy++;
-        row.insets = new Insets(0, 0, 0, 0);
-        textPanel.add(detailsButton, row);
-
-        add(textPanel, BorderLayout.CENTER);
+        JPanel center = UiStyle.panel(new GridBagLayout());
+        java.awt.GridBagConstraints position = new java.awt.GridBagConstraints();
+        position.weightx = 1;
+        position.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        center.add(text, position);
+        add(center, BorderLayout.CENTER);
         applySize(false);
     }
+
     public void setAmountText(String text) {
         amountLabel.setText(text);
     }
+
     @Override
     public void doLayout() {
-        // Give the amount more room in smaller windows.
-        boolean useCompactSize = getWidth() < COMPACT_WIDTH;
-        if (useCompactSize != compact) {
-            applySize(useCompactSize);
+        boolean narrow = getWidth() < 235;
+        if (narrow != compact) {
+            applySize(narrow);
         }
         super.doLayout();
     }
-    private void applySize(boolean useCompactSize) {
-        compact = useCompactSize;
 
-        int horizontalPadding = compact ? 12 : 20;
-        setBorder(BorderFactory.createEmptyBorder(10, horizontalPadding, 10, horizontalPadding));
-        ((BorderLayout) getLayout()).setHgap(compact ? 10 : 18);
-
-        iconLabel.setIcon(compact ? compactIcon : fullIcon);
-        titleLabel.setFont(new Font("Inter", Font.BOLD, compact ? 13 : 16));
-        amountLabel.setFont(new Font("Inter", Font.BOLD, compact ? 20 : 28));
-        detailsButton.setFont(new Font("Inter", Font.BOLD, compact ? 12 : 14));
+    private void applySize(boolean narrow) {
+        compact = narrow;
+        if (compact) {
+            setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
+            ((BorderLayout) getLayout()).setHgap(10);
+            iconLabel.setIcon(smallIcon);
+            titleLabel.setFont(new Font("Inter", Font.PLAIN, 13));
+            amountLabel.setFont(new Font("Inter", Font.BOLD, 20));
+            detailsButton.setFont(new Font("Inter", Font.PLAIN, 12));
+        } else {
+            setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
+            ((BorderLayout) getLayout()).setHgap(18);
+            iconLabel.setIcon(fullIcon);
+            titleLabel.setFont(new Font("Inter", Font.PLAIN, 16));
+            amountLabel.setFont(new Font("Inter", Font.BOLD, 28));
+            detailsButton.setFont(new Font("Inter", Font.PLAIN, 14));
+        }
     }
-    private static ImageIcon loadIcon(String title) {
-        if (title == null) {
+
+    private ImageIcon loadCardIcon(String title) {
+        String fileName;
+        if ("Monthly balance".equals(title)) {
+            fileName = "MonthlyBalanceIcon.png";
+        } else if ("Income".equals(title)) {
+            fileName = "IncomeIcon.png";
+        } else if ("Expenses".equals(title)) {
+            fileName = "ExpensesIcon.png";
+        } else if ("Investments".equals(title)) {
+            fileName = "InvestmentIIcon.png";
+        } else {
             return null;
         }
-        String fileName = switch (title) {
-            case "Monthly balance" -> "MonthlyBalanceIcon.png";
-            case "Income" -> "IncomeIcon.png";
-            case "Expenses" -> "ExpensesIcon.png";
-            case "Investments" -> "InvestmentIIcon.png";
-            default -> null;
-        };
-        if (fileName == null) {
-            return null;
-        }
-        String path = "/icons_summarycards/" + fileName;
-        URL resource = SummaryCardPanel.class.getResource(path);
-        if (resource == null) {
-            throw new IllegalStateException("Icon not found: " + path);
-        }
-        return new ImageIcon(resource);
+        return UiStyle.icon("/icons_summarycards/" + fileName);
     }
-    private static ImageIcon scaleIcon(ImageIcon icon, int maxSize) {
-        int width = icon.getIconWidth();
-        int height = icon.getIconHeight();
-        double scale = (double) maxSize / Math.max(width, height);
-        int targetWidth = Math.max(1, (int) Math.round(width * scale));
-        int targetHeight = Math.max(1, (int) Math.round(height * scale));
-        return new ImageIcon(icon.getImage().getScaledInstance(
-            targetWidth, targetHeight, Image.SCALE_SMOOTH
-        ));
+}
+
+class RoundedPanel extends JPanel {
+    private static final long serialVersionUID = 1L;
+
+    private final Color fill;
+    private Color outline;
+    private final int arc;
+
+    RoundedPanel(LayoutManager layout, Color fill, Color outline, int arc) {
+        super(layout);
+        this.fill = fill;
+        this.outline = outline;
+        this.arc = arc;
+        setOpaque(false);
     }
+
+    void setOutline(Color color) {
+        outline = color;
+        repaint();
+    }
+
     @Override
     protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
-
-        Graphics2D g2 = (Graphics2D) graphics.create();
-        g2.setRenderingHint(
-            RenderingHints.KEY_ANTIALIASING,
-            RenderingHints.VALUE_ANTIALIAS_ON
-        );
-        RoundRectangle2D shape = new RoundRectangle2D.Double(
-            1, 1, getWidth() - 2, getHeight() - 2,
-            CORNER_DIAMETER, CORNER_DIAMETER
-        );
-        g2.setColor(CARD_BACKGROUND);
-        g2.fill(shape);
-        g2.setColor(CARD_BORDER);
-        g2.setStroke(new BasicStroke(2f));
-        g2.draw(shape);
-        g2.dispose();
+        UiStyle.paintSurface(graphics, getWidth(), getHeight(), arc, fill, outline);
     }
 }
