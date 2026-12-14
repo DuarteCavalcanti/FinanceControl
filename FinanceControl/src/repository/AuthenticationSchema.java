@@ -39,7 +39,7 @@ public final class AuthenticationSchema {
                 ResultSet setting = statement.executeQuery("PRAGMA foreign_keys")) {
             foreignKeys = setting.next() && setting.getInt(1) == 1;
         }
-        // SQLite requires changing this setting before starting the table-rebuild transaction.
+        // O SQLite exige alterar esta opção antes de iniciar a transação que recria a tabela.
         try (Statement statement = connection.createStatement()) {
             statement.execute("PRAGMA foreign_keys = OFF");
         }

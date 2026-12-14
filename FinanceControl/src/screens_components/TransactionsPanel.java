@@ -5,18 +5,13 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
-import java.awt.Font;
-import java.awt.FontMetrics;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.GridLayout;
-import java.awt.Rectangle;
-import java.awt.RenderingHints;
 import java.net.URL;
 
 import javax.swing.BorderFactory;
@@ -28,13 +23,9 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.JTable;
 import javax.swing.JToggleButton;
 import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
-import javax.swing.SwingConstants;
-import javax.swing.table.DefaultTableCellRenderer;
-import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
 import javax.swing.table.TableColumnModel;
 
@@ -67,12 +58,41 @@ public class TransactionsPanel extends RoundedPanel implements ActionListener, M
     private Transaction[] displayedTransactions = new Transaction[0];
     private Transaction[] transactions = new Transaction[0];
     private int selectedType;
+    private TransactionDetailsListener detailsListener;
+
+    void setDetailsListener(TransactionDetailsListener listener) {
+        detailsListener = listener;
+    }
 
     public TransactionsPanel() {
+        this(false);
+    }
+
+    TransactionsPanel(boolean investmentHistory) {
         super(new BorderLayout(0, 20), UiStyle.BACKGROUND, UiStyle.BORDER, 30);
         setBorder(BorderFactory.createEmptyBorder(18, 26, 16, 26));
-        add(createTopPanel(), BorderLayout.NORTH);
         configureTable();
+        if (investmentHistory) {
+            createHistory();
+        } else {
+            createMonthlyTable();
+        }
+    }
+
+    private void createHistory() {
+        selectedType = TransactionType.INVESTMENT;
+        add(UiStyle.label("Contribution history", new Font("Inter", Font.BOLD, 26),
+            UiStyle.TEXT), BorderLayout.NORTH);
+        JPanel rows = UiStyle.panel(new BorderLayout());
+        rows.add(table.getTableHeader(), BorderLayout.NORTH);
+        rows.add(table, BorderLayout.CENTER);
+        add(rows, BorderLayout.CENTER);
+        add(UiStyle.label("Amounts show contributions and exclude investment returns.",
+            new Font("Inter", Font.PLAIN, 15), UiStyle.MUTED), BorderLayout.SOUTH);
+    }
+
+    private void createMonthlyTable() {
+        add(createTopPanel(), BorderLayout.NORTH);
 
         JScrollPane scroll = new JScrollPane(table);
         scroll.setColumnHeaderView(table.getTableHeader());
@@ -129,7 +149,7 @@ public class TransactionsPanel extends RoundedPanel implements ActionListener, M
         table.setFont(TABLE_FONT);
         table.setBackground(UiStyle.BACKGROUND);
         table.setForeground(UiStyle.TEXT);
-        table.setSelectionBackground(new java.awt.Color(0x242B26));
+        table.setSelectionBackground(new Color(0x242B26));
         table.setSelectionForeground(UiStyle.TEXT);
         table.setGridColor(UiStyle.BORDER);
         table.setShowVerticalLines(false);
@@ -212,10 +232,11 @@ public class TransactionsPanel extends RoundedPanel implements ActionListener, M
         if (viewRow < 0) {
             return;
         }
+        // Depois de filtrar, a linha visível pode ter outra posição na lista original.
         int row = table.convertRowIndexToModel(viewRow);
-        TransactionDetailsDialog dialog = new TransactionDetailsDialog();
-        dialog.setTransaction(displayedTransactions[row]);
-        DialogBackdrop.show(this, dialog);
+        if (detailsListener != null) {
+            detailsListener.showTransactionDetails(displayedTransactions[row]);
+        }
     }
 
     public void loadTransactions(Transaction[] transactions) {
@@ -275,140 +296,5 @@ public class TransactionsPanel extends RoundedPanel implements ActionListener, M
         } catch (NumberFormatException exception) {
             return date;
         }
-    }
-}
-
-class TransactionTable extends JTable {
-    private static final long serialVersionUID = 1L;
-    private static final String EMPTY_MESSAGE = "Your activity for this month will appear here.";
-
-    private boolean showEmptyMessage;
-
-    TransactionTable(TransactionTableModel model) {
-        super(model);
-    }
-
-    void setEmptyMessageVisible(boolean visible) {
-        showEmptyMessage = visible;
-        if (visible) {
-            getAccessibleContext().setAccessibleDescription(EMPTY_MESSAGE);
-        } else {
-            getAccessibleContext().setAccessibleDescription(null);
-        }
-        repaint();
-    }
-
-    @Override
-    protected void paintComponent(Graphics graphics) {
-        super.paintComponent(graphics);
-        if (showEmptyMessage) {
-            Graphics brush = graphics.create();
-            brush.setFont(getFont());
-            brush.setColor(UiStyle.MUTED);
-            FontMetrics metrics = brush.getFontMetrics();
-            Rectangle area = getVisibleRect();
-            int x = area.x + (area.width - metrics.stringWidth(EMPTY_MESSAGE)) / 2;
-            int y = area.y + (area.height - metrics.getHeight()) / 2 + metrics.getAscent();
-            brush.drawString(EMPTY_MESSAGE, x, y);
-            brush.dispose();
-        }
-    }
-}
-
-class TransactionTableModel extends DefaultTableModel {
-    private static final long serialVersionUID = 1L;
-
-    TransactionTableModel() {
-        super(new String[] {"Date", "Description", "Category", "Amount", ""}, 0);
-    }
-
-    @Override
-    public boolean isCellEditable(int row, int column) {
-        return false;
-    }
-}
-
-class TransactionCellRenderer extends DefaultTableCellRenderer {
-    private static final long serialVersionUID = 1L;
-    private static final Color TAG_BACKGROUND = new Color(0x282C29);
-    private static final Font TAG_FONT = new Font("Inter", Font.BOLD, 14);
-
-    private final TransactionsPanel panel;
-    private final ImageIcon detailsIcon;
-    private boolean showCategory;
-
-    TransactionCellRenderer(TransactionsPanel panel, ImageIcon detailsIcon) {
-        this.panel = panel;
-        this.detailsIcon = detailsIcon;
-    }
-
-    @Override
-    public Component getTableCellRendererComponent(JTable table, Object value,
-            boolean selected, boolean focused, int row, int column) {
-        super.getTableCellRendererComponent(table, value, selected, false, row, column);
-
-        int index = table.convertColumnIndexToModel(column);
-        showCategory = index == TransactionsPanel.CATEGORY_COLUMN && !getText().isEmpty();
-        setOpaque(!showCategory);
-        setFont(TransactionsPanel.TABLE_FONT);
-        setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
-        setHorizontalAlignment(SwingConstants.LEFT);
-        setIcon(null);
-
-        if (selected) {
-            setBackground(table.getSelectionBackground());
-        } else {
-            setBackground(UiStyle.BACKGROUND);
-        }
-        setForeground(UiStyle.TEXT);
-
-        if (showCategory) {
-            setFont(TAG_FONT);
-            setBorder(BorderFactory.createEmptyBorder(0, 22, 0, 10));
-        } else if (index == TransactionsPanel.AMOUNT_COLUMN) {
-            setForeground(UiStyle.amountColor(panel.getDisplayedType(table.convertRowIndexToModel(row))));
-        } else if (index == TransactionsPanel.DETAILS_COLUMN) {
-            setHorizontalAlignment(SwingConstants.CENTER);
-            setForeground(UiStyle.MUTED);
-            if (detailsIcon != null) {
-                setIcon(detailsIcon);
-                setText("");
-            }
-        }
-        return this;
-    }
-
-    @Override
-    protected void paintComponent(Graphics graphics) {
-        if (showCategory) {
-            Graphics2D brush = (Graphics2D) graphics.create();
-            brush.setColor(getBackground());
-            brush.fillRect(0, 0, getWidth(), getHeight());
-            brush.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            brush.setColor(TAG_BACKGROUND);
-            int wordWidth = getFontMetrics(getFont()).stringWidth(getText());
-            int width = Math.min(wordWidth + 24, getWidth() - 20);
-            brush.fillRoundRect(10, (getHeight() - 31) / 2, width, 31, 18, 18);
-            brush.dispose();
-        }
-        super.paintComponent(graphics);
-    }
-}
-
-class TransactionHeaderRenderer extends DefaultTableCellRenderer {
-    private static final long serialVersionUID = 1L;
-
-    @Override
-    public Component getTableCellRendererComponent(JTable table, Object value,
-            boolean selected, boolean focused, int row, int column) {
-        super.getTableCellRendererComponent(table, value, false, false, row, column);
-        setFont(TransactionsPanel.TABLE_FONT);
-        setForeground(UiStyle.MUTED);
-        setBackground(UiStyle.BACKGROUND);
-        setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createMatteBorder(0, 0, 1, 0, UiStyle.BORDER),
-            BorderFactory.createEmptyBorder(0, 10, 0, 10)
-        ));
-        return this;
     }
 }

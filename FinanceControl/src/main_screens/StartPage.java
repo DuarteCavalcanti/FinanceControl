@@ -48,8 +48,9 @@ public class StartPage extends JFrame {
         SidePanel sidePanel = new SidePanel();
         content.add(sidePanel, BorderLayout.WEST);
 
-        OverviewPanel overviewPanel = new OverviewPanel(userId);
         InvestmentsPage investmentsPage = new InvestmentsPage();
+        OverviewPanel overviewPanel = new OverviewPanel(userId, investmentsPage.getInvestmentsPanel());
+        // O CardLayout alterna as telas sem perder o mês e os filtros selecionados.
         CardLayout sectionsLayout = new CardLayout();
         JPanel sections = new JPanel(sectionsLayout);
         sections.setOpaque(false);

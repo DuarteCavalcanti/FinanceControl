@@ -2,6 +2,7 @@ package model;
 
 public class Transaction {
 
+    private final long id;
     private String description;
     private double amount;
     private String date;
@@ -10,11 +11,21 @@ public class Transaction {
 
     public Transaction(String description, double amount, String date,
             String category, int type) {
+        this(0, description, amount, date, category, type);
+    }
+
+    public Transaction(long id, String description, double amount, String date,
+            String category, int type) {
+        this.id = id;
         this.description = description;
         this.amount = amount;
         this.date = date;
         this.category = category;
         this.type = type;
+    }
+
+    public long getId() {
+        return id;
     }
 
     public String getDescription() {

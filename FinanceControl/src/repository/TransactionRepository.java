@@ -28,31 +28,70 @@ public class TransactionRepository {
         }
 
         String sql = "INSERT INTO transactions "
-            + "(user_id, description, amount, date, category, type) "
+            + "(description, amount, date, category, type, user_id) "
             + "VALUES (?, ?, ?, ?, ?, ?)";
 
         try (Connection connection = Database.connect();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
 
-            if (userId == 0) {
-                statement.setNull(1, Types.INTEGER);
-            } else {
-                statement.setInt(1, userId);
-            }
-
-            statement.setString(2, transaction.getDescription());
-            statement.setDouble(3, transaction.getAmount());
-            statement.setString(4, transaction.getDate());
-            statement.setString(5, transaction.getCategory());
-            statement.setInt(6, transaction.getType());
+            bindTransaction(statement, transaction);
+            bindUser(statement, 6);
             statement.executeUpdate();
         } catch (SQLException e) {
             throw new IllegalStateException("Unable to save the transaction in the database.", e);
         }
     }
 
+    // O usuário 0 representa lançamentos sem conta. No banco, eles usam NULL.
+    private void bindUser(PreparedStatement statement, int index) throws SQLException {
+        if (userId == 0) {
+            statement.setNull(index, Types.INTEGER);
+        } else {
+            statement.setInt(index, userId);
+        }
+    }
+
+    private void bindTransaction(PreparedStatement statement, Transaction transaction) throws SQLException {
+        statement.setString(1, transaction.getDescription());
+        statement.setDouble(2, transaction.getAmount());
+        statement.setString(3, transaction.getDate());
+        statement.setString(4, transaction.getCategory());
+        statement.setInt(5, transaction.getType());
+    }
+
+    // Conferimos o usuário e o identificador tanto na edição quanto na exclusão.
+    public void update(Transaction transaction) {
+        String sql = "UPDATE transactions SET description = ?, amount = ?, date = ?, "
+            + "category = ?, type = ? WHERE user_id IS ? AND id = ?";
+        try (Connection connection = Database.connect();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            bindTransaction(statement, transaction);
+            bindUser(statement, 6);
+            statement.setLong(7, transaction.getId());
+            if (statement.executeUpdate() != 1) {
+                throw new IllegalStateException("Transaction no longer available.");
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Unable to update the transaction.", e);
+        }
+    }
+
+    public void delete(long id) {
+        String sql = "DELETE FROM transactions WHERE id = ? AND user_id IS ?";
+        try (Connection connection = Database.connect();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, id);
+            bindUser(statement, 2);
+            if (statement.executeUpdate() != 1) {
+                throw new IllegalStateException("Transaction no longer available.");
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Unable to delete the transaction.", e);
+        }
+    }
+
     public Transaction[] getAll() {
-        String sql = "SELECT description, amount, date, category, type "
+        String sql = "SELECT id, description, amount, date, category, type "
             + "FROM transactions ";
 
         if (userId == 0) {
@@ -87,6 +126,7 @@ public class TransactionRepository {
                     }
 
                     transactions[transactionCount] = new Transaction(
+                        result.getLong("id"),
                         result.getString("description"),
                         result.getDouble("amount"),
                         result.getString("date"),

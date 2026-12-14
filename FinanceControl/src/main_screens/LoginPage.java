@@ -1,20 +1,16 @@
 package main_screens;
 
-import java.awt.Color;
-import java.awt.Dimension;
 import java.awt.EventQueue;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-
-import javax.swing.JFrame;
-import javax.swing.JPanel;
 
 import screens_components.LoginPanel;
 
-public class LoginPage extends JFrame {
+public class LoginPage extends AuthPage {
+    private static final long serialVersionUID = 1L;
 
     public static void main(String[] args) {
+        // O Swing cria a janela na mesma fila que processa os cliques.
         EventQueue.invokeLater(new Runnable() {
+            @Override
             public void run() {
                 LoginPage window = new LoginPage();
                 window.setLocationRelativeTo(null);
@@ -28,20 +24,6 @@ public class LoginPage extends JFrame {
     }
 
     public LoginPage(String email) {
-        setTitle("FinanceControl - Sign In");
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        setSize(1100, 650);
-        setMinimumSize(new Dimension(460, 555));
-
-        JPanel backgroundPanel = new JPanel();
-        backgroundPanel.setBackground(new Color(19, 23, 25));
-        backgroundPanel.setLayout(new GridBagLayout());
-        setContentPane(backgroundPanel);
-
-        LoginPanel form = new LoginPanel(email);
-        GridBagConstraints formConstraints = new GridBagConstraints();
-        formConstraints.gridx = 0;
-        formConstraints.gridy = 0;
-        backgroundPanel.add(form, formConstraints);
+        super("FinanceControl - Sign In", new LoginPanel(email));
     }
 }

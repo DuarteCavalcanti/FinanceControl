@@ -5,25 +5,21 @@ import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
-import javax.swing.JPanel;
+import javax.swing.JOptionPane;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 
-
-import java.awt.Window;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import javax.swing.JFrame;
-import javax.swing.JOptionPane;
-import javax.swing.SwingUtilities;
 import service.EmailValidation;
 import service.LoginService;
 
-public class LoginPanel extends JPanel implements ActionListener {
+public class LoginPanel extends AuthPanel implements ActionListener {
+    private static final long serialVersionUID = 1L;
     private final LoginService loginService = new LoginService();
     private JTextField emailField;
     private JPasswordField passwordField;
@@ -31,14 +27,11 @@ public class LoginPanel extends JPanel implements ActionListener {
     private AuthRoundedButton signInButton;
     private AuthRoundedButton signUpButton;
 
-
     public LoginPanel() {
         this("");
     }
 
     public LoginPanel(String email) {
-        setOpaque(false);
-        setLayout(new BorderLayout());
 
         AuthRoundedPanel card = new AuthRoundedPanel();
         card.setPreferredSize(new Dimension(414, 494));
@@ -140,14 +133,4 @@ public class LoginPanel extends JPanel implements ActionListener {
         main_screens.StartPage page = new main_screens.StartPage(loginService);
         showPage(page);
     }
-
-    private void showPage(JFrame page) {
-        Window previous = SwingUtilities.getWindowAncestor(this);
-        page.setLocationRelativeTo(previous);
-        page.setVisible(true);
-        if (previous != null) {
-            previous.dispose();
-        }
-    }
-
 }

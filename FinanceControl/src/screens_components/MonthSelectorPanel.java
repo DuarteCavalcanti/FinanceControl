@@ -21,6 +21,7 @@ public class MonthSelectorPanel extends JPanel implements ActionListener {
     private static final DateTimeFormatter MONTH_FORMAT =
         DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH);
 
+    // YearMonth ajusta o ano automaticamente ao passar de dezembro para janeiro.
     private YearMonth selectedMonth = YearMonth.now();
     private OverviewPanel overviewPanel;
     private final JLabel monthLabel;

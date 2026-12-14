@@ -1,44 +1,37 @@
 package screens_components;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.Graphics;
-import java.awt.GraphicsDevice;
 import java.awt.GridLayout;
-import java.awt.Image;
-import java.awt.LayoutManager;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.time.YearMonth;
-import java.net.URL;
-import java.text.NumberFormat;
-import java.util.Locale;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.ImageIcon;
-import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
 import model.Transaction;
 import model.TransactionType;
+
 import repository.TransactionRepository;
+
 import service.TransactionService;
 
-public class OverviewPanel extends JPanel implements ActionListener {
+public class OverviewPanel extends JPanel implements ActionListener, TransactionDetailsListener {
     private static final long serialVersionUID = 1L;
     private static final int MAX_WIDTH = 1280;
     private static final int VERTICAL_PADDING = 64;
     private static final int SIDE_PADDING = 24;
 
     private final TransactionRepository repository;
+    private final InvestmentsPanel investmentsPanel;
     private YearMonth selectedMonth = YearMonth.now();
     private final TransactionService service = new TransactionService();
     private final SummaryCardPanel balanceCard = new SummaryCardPanel("Monthly balance", "View Performance");
@@ -53,7 +46,12 @@ public class OverviewPanel extends JPanel implements ActionListener {
     }
 
     public OverviewPanel(int userId) {
+        this(userId, null);
+    }
+
+    public OverviewPanel(int userId, InvestmentsPanel investmentsPanel) {
         super(new BorderLayout());
+        this.investmentsPanel = investmentsPanel;
         repository = new TransactionRepository(userId);
         setOpaque(false);
         setBorder(BorderFactory.createEmptyBorder(
@@ -64,6 +62,10 @@ public class OverviewPanel extends JPanel implements ActionListener {
         top.add(createHeader(), BorderLayout.NORTH);
         top.add(createSummary(), BorderLayout.CENTER);
         dashboard.add(top, BorderLayout.NORTH);
+        transactionsPanel.setDetailsListener(this);
+        if (investmentsPanel != null) {
+            investmentsPanel.setDetailsListener(this);
+        }
         dashboard.add(transactionsPanel, BorderLayout.CENTER);
         add(dashboard, BorderLayout.CENTER);
 
@@ -127,9 +129,32 @@ public class OverviewPanel extends JPanel implements ActionListener {
 
     @Override
     public void actionPerformed(ActionEvent event) {
-        NewTransactionDialog dialog = new NewTransactionDialog();
+        openForm(null);
+        updateOverview();
+    }
+
+    private void openForm(Transaction transaction) {
+        NewTransactionDialog dialog = new NewTransactionDialog(transaction);
         dialog.setTransactionRepository(repository);
         DialogBackdrop.show(this, dialog);
+    }
+
+    @Override
+    public void showTransactionDetails(Transaction transaction) {
+        TransactionDetailsDialog dialog = new TransactionDetailsDialog();
+        dialog.setTransaction(transaction);
+        DialogBackdrop.show(this, dialog);
+        if (dialog.isEditRequested()) {
+            openForm(transaction);
+        } else if (dialog.isDeleteConfirmed()) {
+            try {
+                repository.delete(transaction.getId());
+            } catch (IllegalStateException exception) {
+                JOptionPane.showMessageDialog(this, exception.getMessage());
+            }
+        } else {
+            return;
+        }
         updateOverview();
     }
 
@@ -143,118 +168,24 @@ public class OverviewPanel extends JPanel implements ActionListener {
 
     private void updateOverview() {
         try {
+            // As duas telas recebem os mesmos lançamentos do mês selecionado.
             Transaction[] transactions = service.filterByMonth(
                 repository.getAll(), selectedMonth.getMonthValue(), selectedMonth.getYear()
             );
             transactionsPanel.loadTransactions(transactions);
+            if (investmentsPanel != null) {
+                investmentsPanel.loadTransactions(transactions, selectedMonth);
+            }
+            double income = service.calculateTotal(transactions, TransactionType.INCOME);
+            double expenses = service.calculateTotal(transactions, TransactionType.EXPENSE);
+            double investments = service.calculateTotal(transactions, TransactionType.INVESTMENT);
+
             balanceCard.setAmountText(UiStyle.currency(service.calculateBalance(transactions)));
-            incomeCard.setAmountText(UiStyle.currency(service.calculateTotal(transactions, TransactionType.INCOME)));
-            expensesCard.setAmountText(UiStyle.currency(service.calculateTotal(transactions, TransactionType.EXPENSE)));
-            investmentsCard.setAmountText(UiStyle.currency(service.calculateTotal(transactions, TransactionType.INVESTMENT)));
+            incomeCard.setAmountText(UiStyle.currency(income));
+            expensesCard.setAmountText(UiStyle.currency(expenses));
+            investmentsCard.setAmountText(UiStyle.currency(investments));
         } catch (IllegalStateException exception) {
             JOptionPane.showMessageDialog(this, exception.getMessage());
         }
-    }
-}
-
-final class UiStyle {
-    static final Color BACKGROUND = new Color(0x161817);
-    static final Color INPUT = new Color(0x131719);
-    static final Color BUTTON = new Color(0x1B1E1D);
-    static final Color BORDER = new Color(0x303433);
-    static final Color DIVIDER = new Color(0x3C4140);
-    static final Color TEXT = new Color(0xEEF1EF);
-    static final Color MUTED = new Color(0xAEB3B1);
-    static final Color GREEN = new Color(0xB7FF26);
-    static final Color ERROR = new Color(0xF58372);
-    static final Color PURPLE = new Color(0xBC88F3);
-    static final Color ACTION = new Color(0xB7FF26);
-    static final Color ACTION_TEXT = new Color(0x121611);
-    static final Color SELECTED = new Color(0x293315);
-    static final Font BODY = new Font("Inter", Font.PLAIN, 17);
-
-    private UiStyle() {
-    }
-
-    static JPanel panel(LayoutManager layout) {
-        JPanel panel = new JPanel(layout);
-        panel.setOpaque(false);
-        return panel;
-    }
-
-    static JLabel label(String text, Font font, Color color) {
-        JLabel label = new JLabel(text);
-        label.setFont(font);
-        label.setForeground(color);
-        return label;
-    }
-
-    static void configureDialog(JDialog dialog, String title) {
-        dialog.setTitle(title);
-        dialog.setUndecorated(true);
-        dialog.setModal(true);
-        dialog.setResizable(false);
-        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
-
-        GraphicsDevice screen = dialog.getGraphicsConfiguration().getDevice();
-        if (screen.isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSLUCENT)) {
-            dialog.setBackground(new Color(0, 0, 0, 0));
-        } else {
-            dialog.setBackground(BACKGROUND);
-        }
-    }
-
-    static ImageIcon icon(String path) {
-        URL resource = UiStyle.class.getResource(path);
-        if (resource == null) {
-            throw new IllegalStateException("Icon not found: " + path);
-        }
-        return new ImageIcon(resource);
-    }
-
-    static ImageIcon scaleIcon(ImageIcon icon, int size) {
-        int width = icon.getIconWidth();
-        int height = icon.getIconHeight();
-        double scale = (double) size / Math.max(width, height);
-        int newWidth = Math.max(1, (int) Math.round(width * scale));
-        int newHeight = Math.max(1, (int) Math.round(height * scale));
-        Image image = icon.getImage().getScaledInstance(newWidth, newHeight, Image.SCALE_SMOOTH);
-        return new ImageIcon(image);
-    }
-
-    static String currency(double amount) {
-        Locale locale = Locale.forLanguageTag("pt-BR");
-        NumberFormat format = NumberFormat.getCurrencyInstance(locale);
-        return format.format(amount);
-    }
-
-    static String signedAmount(Transaction transaction) {
-        double amount = transaction.getAmount();
-        int type = transaction.getType();
-
-        if (amount == 0 || type == 0) {
-            return currency(amount);
-        }
-        if (amount < 0 || type != TransactionType.INCOME) {
-            return "\u2212 " + currency(Math.abs(amount));
-        }
-        return "+ " + currency(amount);
-    }
-
-    static Color amountColor(int type) {
-        if (type == TransactionType.INCOME) {
-            return GREEN;
-        } else if (type == TransactionType.EXPENSE) {
-            return ERROR;
-        } else if (type == TransactionType.INVESTMENT) {
-            return PURPLE;
-        }
-        return TEXT;
-    }
-
-    // Swing calls this method when a rounded component is drawn.
-    static void paintSurface(Graphics graphics, int width, int height, int arc,
-            Color fill, Color border) {
-        AuthRoundedPanel.paintRoundedSurface(graphics, width, height, arc, fill, border, 2);
     }
 }

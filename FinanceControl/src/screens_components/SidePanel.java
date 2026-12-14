@@ -3,11 +3,9 @@ package screens_components;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.event.ActionListener;
-import java.awt.event.ItemEvent;
-import java.awt.event.ItemListener;
 import java.awt.Font;
 import java.awt.Graphics;
+import java.awt.event.ActionListener;
 import java.awt.image.BufferedImage;
 
 import javax.swing.BorderFactory;
@@ -76,8 +74,7 @@ public class SidePanel extends JPanel {
     }
 
     private RoundedToggleButton addNavigationButton(ButtonGroup group, String text, String iconName) {
-        RoundedToggleButton button = new RoundedToggleButton(text, null, null,
-            SELECTED_BACKGROUND, UiStyle.GREEN, 18);
+        RoundedToggleButton button = new RoundedToggleButton(text, SELECTED_BACKGROUND, UiStyle.GREEN);
         button.setFont(BUTTON_FONT);
         button.setIcon(loadIcon(iconName + ".png"));
         button.setSelectedIcon(loadIcon(iconName + "_Selected.png"));
@@ -98,6 +95,7 @@ public class SidePanel extends JPanel {
 
     private ImageIcon loadIcon(String fileName) {
         ImageIcon icon = UiStyle.scaleIcon(UiStyle.icon("/icons_sidebar/" + fileName), ICON_SIZE);
+        // Centralizamos os ícones em quadrados iguais para alinhar os textos do menu.
         BufferedImage square = new BufferedImage(ICON_SIZE, ICON_SIZE, BufferedImage.TYPE_INT_ARGB);
         int x = (ICON_SIZE - icon.getIconWidth()) / 2;
         int y = (ICON_SIZE - icon.getIconHeight()) / 2;
@@ -105,53 +103,5 @@ public class SidePanel extends JPanel {
         graphics.drawImage(icon.getImage(), x, y, null);
         graphics.dispose();
         return new ImageIcon(square);
-    }
-}
-
-class RoundedToggleButton extends JToggleButton implements ItemListener {
-    private static final long serialVersionUID = 1L;
-
-    private final Color fill;
-    private final Color outline;
-    private final Color selectedFill;
-    private final Color selectedText;
-    private final int arc;
-
-    RoundedToggleButton(String text, Color fill, Color outline,
-            Color selectedFill, Color selectedText, int arc) {
-        super(text);
-        this.fill = fill;
-        this.outline = outline;
-        this.selectedFill = selectedFill;
-        this.selectedText = selectedText;
-        this.arc = arc;
-        setFont(UiStyle.BODY);
-        setForeground(UiStyle.TEXT);
-        setContentAreaFilled(false);
-        setOpaque(false);
-        setBorder(BorderFactory.createEmptyBorder());
-        setBorderPainted(false);
-        setFocusPainted(false);
-        addItemListener(this);
-    }
-
-    @Override
-    public void itemStateChanged(ItemEvent event) {
-        if (isSelected()) {
-            setForeground(selectedText);
-        } else {
-            setForeground(UiStyle.TEXT);
-        }
-        repaint();
-    }
-
-    @Override
-    protected void paintComponent(Graphics graphics) {
-        if (isSelected()) {
-            UiStyle.paintSurface(graphics, getWidth(), getHeight(), arc, selectedFill, null);
-        } else if (fill != null || outline != null) {
-            UiStyle.paintSurface(graphics, getWidth(), getHeight(), arc, fill, outline);
-        }
-        super.paintComponent(graphics);
     }
 }

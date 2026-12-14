@@ -4,36 +4,29 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
-import javax.swing.JPanel;
+import javax.swing.JOptionPane;
 import javax.swing.JTextField;
 
-
-import java.awt.Window;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import javax.swing.JFrame;
-import javax.swing.JOptionPane;
-import javax.swing.SwingUtilities;
 import service.EmailValidation;
 import service.LoginService;
 
-public class SignUpEmailPanel extends JPanel implements ActionListener {
+public class SignUpEmailPanel extends AuthPanel implements ActionListener {
+    private static final long serialVersionUID = 1L;
     private final LoginService loginService = new LoginService();
     private JTextField emailField;
     private AuthRoundedButton nextButton;
     private AuthRoundedButton backButton;
-
 
     public SignUpEmailPanel() {
         this("");
     }
 
     public SignUpEmailPanel(String email) {
-        setOpaque(false);
-        setLayout(new BorderLayout());
 
         AuthRoundedPanel card = new AuthRoundedPanel();
         card.setPreferredSize(new Dimension(414, 308));
@@ -93,14 +86,4 @@ public class SignUpEmailPanel extends JPanel implements ActionListener {
         }
         showPage(new main_screens.SignUpPasswordPage(EmailValidation.normalize(emailField.getText())));
     }
-
-    private void showPage(JFrame page) {
-        Window previous = SwingUtilities.getWindowAncestor(this);
-        page.setLocationRelativeTo(previous);
-        page.setVisible(true);
-        if (previous != null) {
-            previous.dispose();
-        }
-    }
-
 }
