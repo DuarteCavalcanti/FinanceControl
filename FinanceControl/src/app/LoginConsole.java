@@ -56,7 +56,7 @@ public class LoginConsole {
                 if (message.length() > 0) {
                     System.out.println(message);
                 } else {
-                    System.out.println("Logged in as " + loginService.getCurrentUser().getUsername());
+                    System.out.println("Logged in as " + loginService.getCurrentUser().getEmail());
 
                     EventQueue.invokeLater(new Runnable() {
                         @Override

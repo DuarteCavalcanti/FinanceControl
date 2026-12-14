@@ -3,17 +3,15 @@ package main_screens;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
-import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-
 import javax.swing.BorderFactory;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
-
+import model.User;
 import screens_components.MonthSelectorPanel;
 import screens_components.OverviewPanel;
+import screens_components.PerformancePanel;
 import screens_components.SidePanel;
-import model.User;
 import service.LoginService;
 
 public class StartPage extends JFrame {
@@ -29,6 +27,7 @@ public class StartPage extends JFrame {
         if (loginService == null || !loginService.isLoggedIn()) {
             throw new IllegalArgumentException("Login is required.");
         }
+
         this.loginService = loginService;
         initialize(loginService.getCurrentUser().getId());
     }
@@ -45,41 +44,60 @@ public class StartPage extends JFrame {
 
         MonthSelectorPanel monthSelectorPanel = new MonthSelectorPanel();
         content.add(monthSelectorPanel, BorderLayout.NORTH);
-        SidePanel sidePanel = new SidePanel();
-        content.add(sidePanel, BorderLayout.WEST);
 
-        OverviewPanel overviewPanel = new OverviewPanel(userId);
-        InvestmentsPage investmentsPage = new InvestmentsPage();
         CardLayout sectionsLayout = new CardLayout();
         JPanel sections = new JPanel(sectionsLayout);
         sections.setOpaque(false);
+
+        OverviewPanel overviewPanel = new OverviewPanel(userId);
+        InvestmentsPage investmentsPage = new InvestmentsPage();
+
         sections.add(overviewPanel, "overview");
         sections.add(investmentsPage, "investments");
+
         content.add(sections, BorderLayout.CENTER);
+
+        SidePanel sidePanel = new SidePanel();
+        content.add(sidePanel, BorderLayout.WEST);
+
         monthSelectorPanel.setOverviewPanel(overviewPanel);
 
-        sidePanel.addOverviewListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                sectionsLayout.show(sections, "overview");
-            }
-        });
-
-        ActionListener openInvestments = new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                sidePanel.selectInvestments();
-                sectionsLayout.show(sections, "investments");
-            }
+        ActionListener openOverview = event -> {
+            sidePanel.selectOverview();
+            sectionsLayout.show(sections, "overview");
         };
+
+        ActionListener openInvestments = event -> {
+            sidePanel.selectInvestments();
+            sectionsLayout.show(sections, "investments");
+        };
+
+        ActionListener openPerformance = event -> {
+            if (sections.getComponentCount() == 2) {
+                PerformancePanel performancePanel =
+                        new PerformancePanel(userId);
+
+                sections.add(performancePanel, "performance");
+            }
+
+            sidePanel.selectPerformance();
+            sectionsLayout.show(sections, "performance");
+        };
+
+        sidePanel.addOverviewListener(openOverview);
         sidePanel.addInvestmentsListener(openInvestments);
+        sidePanel.addPerformanceListener(openPerformance);
+
         overviewPanel.addInvestmentsListener(openInvestments);
+
+        sectionsLayout.show(sections, "overview");
     }
 
     public User getCurrentUser() {
         if (loginService == null) {
             return null;
         }
+
         return loginService.getCurrentUser();
     }
 
@@ -87,6 +105,7 @@ public class StartPage extends JFrame {
         if (loginService != null) {
             loginService.logout();
         }
+
         dispose();
     }
 }

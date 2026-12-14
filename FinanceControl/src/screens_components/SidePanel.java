@@ -1,15 +1,15 @@
+
 package screens_components;
 
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.Graphics;
 import java.awt.event.ActionListener;
 import java.awt.event.ItemEvent;
 import java.awt.event.ItemListener;
-import java.awt.Font;
-import java.awt.Graphics;
 import java.awt.image.BufferedImage;
-
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -29,10 +29,16 @@ public class SidePanel extends JPanel {
     private static final Font TITLE_FONT = new Font("Inter", Font.BOLD, 14);
     private static final Font BUTTON_FONT = new Font("Inter Medium", Font.PLAIN, 17);
 
-    private final JToggleButton overviewButton;
-    private final JToggleButton investmentsButton;
+    private final RoundedToggleButton overviewButton;
+    private final RoundedToggleButton performanceButton;
+    private final RoundedToggleButton investmentsButton;
+    private final RoundedToggleButton costOfLivingButton;
 
     public SidePanel() {
+        this(null);
+    }
+
+    public SidePanel(ActionListener navigationListener) {
         setOpaque(false);
         setPreferredSize(new Dimension(228, 480));
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
@@ -42,30 +48,71 @@ public class SidePanel extends JPanel {
         ));
 
         ButtonGroup navigation = new ButtonGroup();
+
         addSectionTitle("MAIN");
-        overviewButton = addNavigationButton(navigation, "Overview", "OverviewIcon");
+
+        overviewButton = addNavigationButton(
+            navigation, "Overview", "OverviewIcon"
+        );
         overviewButton.setSelected(true);
 
         add(Box.createVerticalStrut(34));
         addSectionTitle("ANALYSIS");
 
-        addNavigationButton(navigation, "Performance", "PerformanceIcon");
+        performanceButton = addNavigationButton(
+            navigation, "Performance", "PerformanceIcon"
+        );
+
         add(Box.createVerticalStrut(3));
-        investmentsButton = addNavigationButton(navigation, "Investments", "InvestmentsIcon");
+
+        investmentsButton = addNavigationButton(
+            navigation, "Investments", "InvestmentsIcon"
+        );
+
         add(Box.createVerticalStrut(3));
-        addNavigationButton(navigation, "Cost Of Living", "CostOfLivingIcon");
+
+        costOfLivingButton = addNavigationButton(
+            navigation, "Cost Of Living", "CostOfLivingIcon"
+        );
+
+        if (navigationListener != null) {
+            overviewButton.addActionListener(navigationListener);
+            performanceButton.addActionListener(navigationListener);
+            investmentsButton.addActionListener(navigationListener);
+            costOfLivingButton.addActionListener(navigationListener);
+        }
     }
 
     public void addOverviewListener(ActionListener listener) {
         overviewButton.addActionListener(listener);
     }
 
+    public void addPerformanceListener(ActionListener listener) {
+        performanceButton.addActionListener(listener);
+    }
+
     public void addInvestmentsListener(ActionListener listener) {
         investmentsButton.addActionListener(listener);
     }
 
+    public void addCostOfLivingListener(ActionListener listener) {
+        costOfLivingButton.addActionListener(listener);
+    }
+
+    public void selectOverview() {
+        overviewButton.setSelected(true);
+    }
+
+    public void selectPerformance() {
+        performanceButton.setSelected(true);
+    }
+
     public void selectInvestments() {
         investmentsButton.setSelected(true);
+    }
+
+    public void selectCostOfLiving() {
+        costOfLivingButton.setSelected(true);
     }
 
     private void addSectionTitle(String text) {
@@ -75,9 +122,13 @@ public class SidePanel extends JPanel {
         add(Box.createVerticalStrut(TITLE_GAP));
     }
 
-    private RoundedToggleButton addNavigationButton(ButtonGroup group, String text, String iconName) {
-        RoundedToggleButton button = new RoundedToggleButton(text, null, null,
-            SELECTED_BACKGROUND, UiStyle.GREEN, 18);
+    private RoundedToggleButton addNavigationButton(
+        ButtonGroup group, String text, String iconName
+    ) {
+        RoundedToggleButton button = new RoundedToggleButton(
+            text, null, null, SELECTED_BACKGROUND, UiStyle.GREEN, 18
+        );
+
         button.setFont(BUTTON_FONT);
         button.setIcon(loadIcon(iconName + ".png"));
         button.setSelectedIcon(loadIcon(iconName + "_Selected.png"));
@@ -93,17 +144,26 @@ public class SidePanel extends JPanel {
 
         group.add(button);
         add(button);
+
         return button;
     }
 
     private ImageIcon loadIcon(String fileName) {
-        ImageIcon icon = UiStyle.scaleIcon(UiStyle.icon("/icons_sidebar/" + fileName), ICON_SIZE);
-        BufferedImage square = new BufferedImage(ICON_SIZE, ICON_SIZE, BufferedImage.TYPE_INT_ARGB);
+        ImageIcon icon = UiStyle.scaleIcon(
+            UiStyle.icon("/icons_sidebar/" + fileName), ICON_SIZE
+        );
+
+        BufferedImage square = new BufferedImage(
+            ICON_SIZE, ICON_SIZE, BufferedImage.TYPE_INT_ARGB
+        );
+
         int x = (ICON_SIZE - icon.getIconWidth()) / 2;
         int y = (ICON_SIZE - icon.getIconHeight()) / 2;
+
         Graphics graphics = square.createGraphics();
         graphics.drawImage(icon.getImage(), x, y, null);
         graphics.dispose();
+
         return new ImageIcon(square);
     }
 }
@@ -117,14 +177,22 @@ class RoundedToggleButton extends JToggleButton implements ItemListener {
     private final Color selectedText;
     private final int arc;
 
-    RoundedToggleButton(String text, Color fill, Color outline,
-            Color selectedFill, Color selectedText, int arc) {
+    RoundedToggleButton(
+        String text,
+        Color fill,
+        Color outline,
+        Color selectedFill,
+        Color selectedText,
+        int arc
+    ) {
         super(text);
+
         this.fill = fill;
         this.outline = outline;
         this.selectedFill = selectedFill;
         this.selectedText = selectedText;
         this.arc = arc;
+
         setFont(UiStyle.BODY);
         setForeground(UiStyle.TEXT);
         setContentAreaFilled(false);
@@ -132,6 +200,7 @@ class RoundedToggleButton extends JToggleButton implements ItemListener {
         setBorder(BorderFactory.createEmptyBorder());
         setBorderPainted(false);
         setFocusPainted(false);
+
         addItemListener(this);
     }
 
@@ -148,10 +217,15 @@ class RoundedToggleButton extends JToggleButton implements ItemListener {
     @Override
     protected void paintComponent(Graphics graphics) {
         if (isSelected()) {
-            UiStyle.paintSurface(graphics, getWidth(), getHeight(), arc, selectedFill, null);
+            UiStyle.paintSurface(
+                graphics, getWidth(), getHeight(), arc, selectedFill, null
+            );
         } else if (fill != null || outline != null) {
-            UiStyle.paintSurface(graphics, getWidth(), getHeight(), arc, fill, outline);
+            UiStyle.paintSurface(
+                graphics, getWidth(), getHeight(), arc, fill, outline
+            );
         }
+
         super.paintComponent(graphics);
     }
 }
