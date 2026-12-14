@@ -3,6 +3,7 @@ package screens_components;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.event.ActionListener;
 import java.awt.event.ItemEvent;
 import java.awt.event.ItemListener;
 import java.awt.Font;
@@ -28,6 +29,9 @@ public class SidePanel extends JPanel {
     private static final Font TITLE_FONT = new Font("Inter", Font.BOLD, 14);
     private static final Font BUTTON_FONT = new Font("Inter Medium", Font.PLAIN, 17);
 
+    private final JToggleButton overviewButton;
+    private final JToggleButton investmentsButton;
+
     public SidePanel() {
         setOpaque(false);
         setPreferredSize(new Dimension(228, 480));
@@ -39,20 +43,29 @@ public class SidePanel extends JPanel {
 
         ButtonGroup navigation = new ButtonGroup();
         addSectionTitle("MAIN");
-        RoundedToggleButton overview = addNavigationButton(navigation, "Overview", "OverviewIcon");
-        overview.setSelected(true);
+        overviewButton = addNavigationButton(navigation, "Overview", "OverviewIcon");
+        overviewButton.setSelected(true);
 
         add(Box.createVerticalStrut(34));
         addSectionTitle("ANALYSIS");
 
-        String[] names = {"Performance", "Investments", "Cost Of Living"};
-        String[] icons = {"PerformanceIcon", "InvestmentsIcon", "CostOfLivingIcon"};
-        for (int i = 0; i < names.length; i++) {
-            if (i > 0) {
-                add(Box.createVerticalStrut(3));
-            }
-            addNavigationButton(navigation, names[i], icons[i]);
-        }
+        addNavigationButton(navigation, "Performance", "PerformanceIcon");
+        add(Box.createVerticalStrut(3));
+        investmentsButton = addNavigationButton(navigation, "Investments", "InvestmentsIcon");
+        add(Box.createVerticalStrut(3));
+        addNavigationButton(navigation, "Cost Of Living", "CostOfLivingIcon");
+    }
+
+    public void addOverviewListener(ActionListener listener) {
+        overviewButton.addActionListener(listener);
+    }
+
+    public void addInvestmentsListener(ActionListener listener) {
+        investmentsButton.addActionListener(listener);
+    }
+
+    public void selectInvestments() {
+        investmentsButton.setSelected(true);
     }
 
     private void addSectionTitle(String text) {

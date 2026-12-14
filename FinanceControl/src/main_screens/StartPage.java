@@ -1,7 +1,10 @@
 package main_screens;
 
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.Color;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 
 import javax.swing.BorderFactory;
 import javax.swing.JFrame;
@@ -36,18 +39,43 @@ public class StartPage extends JFrame {
         setBounds(100, 100, 1100, 650);
 
         JPanel content = new JPanel(new BorderLayout());
-        content.setBackground(new Color(0x111418));
+        content.setBackground(new Color(0x131719));
         content.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
         setContentPane(content);
 
         MonthSelectorPanel monthSelectorPanel = new MonthSelectorPanel();
         content.add(monthSelectorPanel, BorderLayout.NORTH);
-        content.add(new SidePanel(), BorderLayout.WEST);
+        SidePanel sidePanel = new SidePanel();
+        content.add(sidePanel, BorderLayout.WEST);
 
         OverviewPanel overviewPanel = new OverviewPanel(userId);
-        content.add(overviewPanel, BorderLayout.CENTER);
+        InvestmentsPage investmentsPage = new InvestmentsPage();
+        CardLayout sectionsLayout = new CardLayout();
+        JPanel sections = new JPanel(sectionsLayout);
+        sections.setOpaque(false);
+        sections.add(overviewPanel, "overview");
+        sections.add(investmentsPage, "investments");
+        content.add(sections, BorderLayout.CENTER);
         monthSelectorPanel.setOverviewPanel(overviewPanel);
+
+        sidePanel.addOverviewListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                sectionsLayout.show(sections, "overview");
+            }
+        });
+
+        ActionListener openInvestments = new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                sidePanel.selectInvestments();
+                sectionsLayout.show(sections, "investments");
+            }
+        };
+        sidePanel.addInvestmentsListener(openInvestments);
+        overviewPanel.addInvestmentsListener(openInvestments);
     }
+
     public User getCurrentUser() {
         if (loginService == null) {
             return null;
@@ -62,4 +90,3 @@ public class StartPage extends JFrame {
         dispose();
     }
 }
-

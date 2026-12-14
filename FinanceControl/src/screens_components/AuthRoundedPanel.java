@@ -9,23 +9,50 @@ import javax.swing.JPanel;
 
 public class AuthRoundedPanel extends JPanel {
 
+    private static final long serialVersionUID = 1L;
+    private Color outlineColor = new Color(48, 52, 51);
+    private int cornerDiameter = 32;
+
     public AuthRoundedPanel() {
         setOpaque(false);
         setBackground(new Color(22, 24, 23));
     }
 
+    protected void setOutlineColor(Color color) {
+        outlineColor = color;
+        repaint();
+    }
+
+    protected void setCornerDiameter(int diameter) {
+        cornerDiameter = diameter;
+        repaint();
+    }
+
+    @Override
     protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
+        paintRoundedSurface(graphics, getWidth(), getHeight(), cornerDiameter,
+            getBackground(), outlineColor, 2);
+    }
 
+    static void paintRoundedSurface(Graphics graphics, int width, int height,
+            int diameter, Color fill, Color outline, int borderWidth) {
         Graphics2D graphicsCopy = (Graphics2D) graphics.create();
         graphicsCopy.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        graphicsCopy.setColor(getBackground());
-        graphicsCopy.fillRoundRect(0, 0, getWidth(), getHeight(), 32, 32);
+        if (fill != null) {
+            graphicsCopy.setColor(fill);
+            graphicsCopy.fillRoundRect(0, 0, width, height, diameter, diameter);
+        }
 
-        graphicsCopy.setColor(new Color(48, 52, 51));
-        graphicsCopy.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 32, 32);
-        graphicsCopy.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 30, 30);
+        if (outline != null) {
+            graphicsCopy.setColor(outline);
+            graphicsCopy.drawRoundRect(0, 0, width - 1, height - 1, diameter, diameter);
+            if (borderWidth == 2) {
+                graphicsCopy.drawRoundRect(1, 1, width - 3, height - 3, diameter - 2, diameter - 2);
+            }
+        }
+
         graphicsCopy.dispose();
     }
 }

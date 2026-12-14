@@ -1,6 +1,7 @@
 package screens_components;
 
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.awt.Color;
 import java.awt.event.ActionEvent;
@@ -42,13 +43,18 @@ import service.TransactionService;
 public class NewTransactionDialog extends JDialog implements ActionListener, ItemListener {
     private static final long serialVersionUID = 1L;
     private static final String SAVE_COMMAND = "save";
+    private static final String MANUAL_FIELDS = "manual";
+    private static final String QUOTED_FIELDS = "quoted";
     private static final String[] TYPES = {
-        "Select type", "FIIs", "Ações", "Poupança", "Criptomoeda",
+        "Select type", "FIIs", "A\u00e7\u00f5es", "Poupan\u00e7a", "Criptomoeda",
         "Stocks", "Renda fixa", "Tesouro Direto"
     };
 
-    private final JTextField description = new PlaceholderField("E.x. / Coffee and snacks");
+    private final PlaceholderField description = new PlaceholderField("E.x. / Coffee and snacks");
     private final JTextField amount = new PlaceholderField("R$ 0,00");
+    private final PlaceholderField investmentName = new PlaceholderField("E.x. / PETR4");
+    private final PlaceholderField quantity = new PlaceholderField("E.x. / 10");
+    private final JTextField unitPrice = new JTextField("\u2014");
     private final JSpinner date = new JSpinner(new SpinnerDateModel());
     private final JComboBox<String> category = new JComboBox<>();
     private final DefaultComboBoxModel<String> categoryOptions =
@@ -64,7 +70,13 @@ public class NewTransactionDialog extends JDialog implements ActionListener, Ite
     private final JToggleButton incomeButton = createTypeButton("Income");
     private final JToggleButton investmentButton = createTypeButton("Investment");
 
+    private final CardLayout nameLayout = new CardLayout();
+    private final CardLayout quantityLayout = new CardLayout();
+    private final JPanel nameRow = UiStyle.panel(nameLayout);
+    private final JPanel quantityColumn = UiStyle.panel(quantityLayout);
+
     private JFormattedTextField dateText;
+    private RoundedButton saveButton;
     private TransactionRepository repository;
 
     public NewTransactionDialog() {
@@ -128,6 +140,11 @@ public class NewTransactionDialog extends JDialog implements ActionListener, Ite
     private JPanel createForm() {
         styleTextField(description);
         styleTextField(amount);
+        styleTextField(investmentName);
+        styleTextField(quantity);
+        styleTextField(unitPrice);
+        unitPrice.setEditable(false);
+        unitPrice.setToolTipText("Price for the selected asset and purchase date.");
         configureDate();
 
         category.setModel(categoryOptions);
@@ -136,6 +153,7 @@ public class NewTransactionDialog extends JDialog implements ActionListener, Ite
         category.setForeground(UiStyle.TEXT);
         category.setFont(UiStyle.BODY);
         investmentButton.addItemListener(this);
+        category.addItemListener(this);
 
         JPanel form = UiStyle.panel(new GridBagLayout());
         GridBagConstraints row = new GridBagConstraints();
@@ -145,10 +163,17 @@ public class NewTransactionDialog extends JDialog implements ActionListener, Ite
         row.weighty = 1;
         row.fill = GridBagConstraints.BOTH;
         row.insets = new Insets(0, 0, 5, 0);
-        form.add(descriptionField, row);
+        JPanel nameAndPrice = UiStyle.panel(new GridLayout(1, 2, 24, 0));
+        nameAndPrice.add(new FormField("Name *", investmentName, true));
+        nameAndPrice.add(new FormField("Price", unitPrice, true));
+        nameRow.add(descriptionField, MANUAL_FIELDS);
+        nameRow.add(nameAndPrice, QUOTED_FIELDS);
+        form.add(nameRow, row);
 
+        quantityColumn.add(amountField, MANUAL_FIELDS);
+        quantityColumn.add(new FormField("Quantity *", quantity, true), QUOTED_FIELDS);
         JPanel amountAndDate = UiStyle.panel(new GridLayout(1, 2, 24, 0));
-        amountAndDate.add(amountField);
+        amountAndDate.add(quantityColumn);
         amountAndDate.add(dateField);
         row.gridy++;
         form.add(amountAndDate, row);
@@ -191,22 +216,75 @@ public class NewTransactionDialog extends JDialog implements ActionListener, Ite
         cancel.addActionListener(this);
         buttons.add(cancel, BorderLayout.WEST);
 
-        RoundedButton save = new RoundedButton("Save transaction", UiStyle.ACTION, UiStyle.ACTION_TEXT, null, 22);
-        save.setPreferredSize(new Dimension(0, 49));
-        save.setActionCommand(SAVE_COMMAND);
-        save.addActionListener(this);
-        buttons.add(save, BorderLayout.CENTER);
+        saveButton = new RoundedButton("Save transaction", UiStyle.ACTION, UiStyle.ACTION_TEXT, null, 22);
+        saveButton.setPreferredSize(new Dimension(0, 49));
+        saveButton.setActionCommand(SAVE_COMMAND);
+        saveButton.addActionListener(this);
+        buttons.add(saveButton, BorderLayout.CENTER);
         return buttons;
     }
 
     @Override
     public void itemStateChanged(ItemEvent event) {
+        if (event.getSource() == investmentButton) {
+            if (investmentButton.isSelected()) {
+                categoryField.setTitle("Type");
+                category.setModel(investmentOptions);
+            } else {
+                categoryField.setTitle("Category");
+                category.setModel(categoryOptions);
+            }
+        }
+        updateInvestmentFields();
+    }
+
+    private void updateInvestmentFields() {
+        Object selectedType = category.getSelectedItem();
+        String nameExample = "";
+        String quantityExample = "10";
+
         if (investmentButton.isSelected()) {
-            categoryField.setTitle("Type");
-            category.setModel(investmentOptions);
+            descriptionField.setTitle("Name *");
+            description.setPlaceholder("E.x. / Investment");
+
+            if ("FIIs".equals(selectedType)) {
+                nameExample = "MXRF11";
+            } else if ("A\u00e7\u00f5es".equals(selectedType)) {
+                nameExample = "PETR4";
+            } else if ("Criptomoeda".equals(selectedType)) {
+                nameExample = "BTC";
+                quantityExample = "0,05";
+            } else if ("Stocks".equals(selectedType)) {
+                nameExample = "AAPL";
+            } else if ("Tesouro Direto".equals(selectedType)) {
+                nameExample = "Tesouro Selic";
+                quantityExample = "0,01";
+            } else if ("Poupan\u00e7a".equals(selectedType)) {
+                description.setPlaceholder("E.x. / Emergency savings");
+            } else if ("Renda fixa".equals(selectedType)) {
+                description.setPlaceholder("E.x. / CDB");
+            }
         } else {
-            categoryField.setTitle("Category");
-            category.setModel(categoryOptions);
+            descriptionField.setTitle("Description *");
+            description.setPlaceholder("E.x. / Coffee and snacks");
+        }
+
+        if (!nameExample.isEmpty()) {
+            investmentName.setPlaceholder("E.x. / " + nameExample);
+            quantity.setPlaceholder("E.x. / " + quantityExample);
+            nameLayout.show(nameRow, QUOTED_FIELDS);
+            quantityLayout.show(quantityColumn, QUOTED_FIELDS);
+            saveButton.setEnabled(false);
+            saveButton.setBackground(UiStyle.BUTTON);
+            saveButton.setForeground(UiStyle.MUTED);
+            saveButton.setToolTipText("Price lookup is required before saving this investment.");
+        } else {
+            nameLayout.show(nameRow, MANUAL_FIELDS);
+            quantityLayout.show(quantityColumn, MANUAL_FIELDS);
+            saveButton.setEnabled(true);
+            saveButton.setBackground(UiStyle.ACTION);
+            saveButton.setForeground(UiStyle.ACTION_TEXT);
+            saveButton.setToolTipText(null);
         }
     }
 
@@ -424,10 +502,15 @@ class FormField extends JPanel {
 
 class PlaceholderField extends JTextField {
     private static final long serialVersionUID = 1L;
-    private final String placeholder;
+    private String placeholder;
 
     PlaceholderField(String placeholder) {
         this.placeholder = placeholder;
+    }
+
+    void setPlaceholder(String placeholder) {
+        this.placeholder = placeholder;
+        repaint();
     }
 
     @Override
@@ -479,4 +562,3 @@ class TransactionToggleButton extends JToggleButton {
         super.paintComponent(graphics);
     }
 }
-

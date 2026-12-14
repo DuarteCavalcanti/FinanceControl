@@ -1,6 +1,5 @@
 package screens_components;
 
-import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -10,12 +9,10 @@ import java.awt.event.ActionListener;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
-import java.awt.Graphics2D;
 import java.awt.GraphicsDevice;
 import java.awt.GridLayout;
 import java.awt.Image;
 import java.awt.LayoutManager;
-import java.awt.RenderingHints;
 import java.time.YearMonth;
 import java.net.URL;
 import java.text.NumberFormat;
@@ -124,6 +121,10 @@ public class OverviewPanel extends JPanel implements ActionListener {
         return cards;
     }
 
+    public void addInvestmentsListener(ActionListener listener) {
+        investmentsCard.addDetailsListener(listener);
+    }
+
     @Override
     public void actionPerformed(ActionEvent event) {
         NewTransactionDialog dialog = new NewTransactionDialog();
@@ -157,19 +158,19 @@ public class OverviewPanel extends JPanel implements ActionListener {
 }
 
 final class UiStyle {
-    static final Color BACKGROUND = new Color(0x161917);
-    static final Color INPUT = new Color(0x121618);
-    static final Color BUTTON = new Color(0x1B1E1C);
-    static final Color BORDER = new Color(0x343A37);
-    static final Color DIVIDER = new Color(0x555B5D);
-    static final Color TEXT = new Color(0xF5F7F8);
-    static final Color MUTED = new Color(0xAEB5BA);
-    static final Color GREEN = new Color(0xBEF34C);
+    static final Color BACKGROUND = new Color(0x161817);
+    static final Color INPUT = new Color(0x131719);
+    static final Color BUTTON = new Color(0x1B1E1D);
+    static final Color BORDER = new Color(0x303433);
+    static final Color DIVIDER = new Color(0x3C4140);
+    static final Color TEXT = new Color(0xEEF1EF);
+    static final Color MUTED = new Color(0xAEB3B1);
+    static final Color GREEN = new Color(0xB7FF26);
     static final Color ERROR = new Color(0xF58372);
     static final Color PURPLE = new Color(0xBC88F3);
-    static final Color ACTION = new Color(0xB5FF2A);
-    static final Color ACTION_TEXT = new Color(0x101112);
-    static final Color SELECTED = new Color(0x465F21);
+    static final Color ACTION = new Color(0xB7FF26);
+    static final Color ACTION_TEXT = new Color(0x121611);
+    static final Color SELECTED = new Color(0x293315);
     static final Font BODY = new Font("Inter", Font.PLAIN, 17);
 
     private UiStyle() {
@@ -254,18 +255,6 @@ final class UiStyle {
     // Swing calls this method when a rounded component is drawn.
     static void paintSurface(Graphics graphics, int width, int height, int arc,
             Color fill, Color border) {
-        Graphics2D brush = (Graphics2D) graphics.create();
-        brush.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
-            RenderingHints.VALUE_ANTIALIAS_ON);
-        if (fill != null) {
-            brush.setColor(fill);
-            brush.fillRoundRect(1, 1, width - 2, height - 2, arc, arc);
-        }
-        if (border != null) {
-            brush.setColor(border);
-            brush.setStroke(new BasicStroke(2.0f));
-            brush.drawRoundRect(1, 1, width - 3, height - 3, arc, arc);
-        }
-        brush.dispose();
+        AuthRoundedPanel.paintRoundedSurface(graphics, width, height, arc, fill, border, 2);
     }
 }

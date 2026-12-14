@@ -13,7 +13,6 @@ import java.awt.Graphics;
 import java.awt.GridLayout;
 
 import javax.swing.BorderFactory;
-import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
@@ -70,9 +69,23 @@ public class TransactionDetailsDialog extends JDialog implements ActionListener 
         close.getAccessibleContext().setAccessibleName("Close");
         close.addActionListener(this);
 
-        JPanel closePanel = UiStyle.panel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
-        closePanel.add(close);
-        heading.add(closePanel, BorderLayout.EAST);
+        RoundedButton edit = new RoundedButton("", UiStyle.BUTTON, UiStyle.TEXT, UiStyle.BORDER, 18);
+        edit.setPreferredSize(new Dimension(36, 36));
+        edit.setIcon(UiStyle.icon("/icons_transactions/EditIcon.png"));
+        edit.setToolTipText("Edit transaction");
+        edit.getAccessibleContext().setAccessibleName("Edit transaction");
+
+        RoundedButton delete = new RoundedButton("", UiStyle.BUTTON, UiStyle.TEXT, UiStyle.BORDER, 18);
+        delete.setPreferredSize(new Dimension(36, 36));
+        delete.setIcon(UiStyle.icon("/icons_transactions/DeleteIcon.png"));
+        delete.setToolTipText("Delete transaction");
+        delete.getAccessibleContext().setAccessibleName("Delete transaction");
+
+        JPanel buttons = UiStyle.panel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        buttons.add(edit);
+        buttons.add(delete);
+        buttons.add(close);
+        heading.add(buttons, BorderLayout.EAST);
         return heading;
     }
 
@@ -116,31 +129,16 @@ public class TransactionDetailsDialog extends JDialog implements ActionListener 
     }
 }
 
-class RoundedButton extends JButton {
+class RoundedButton extends AuthRoundedButton {
     private static final long serialVersionUID = 1L;
 
-    private final Color fill;
-    private final Color outline;
-    private final int arc;
-
     RoundedButton(String text, Color fill, Color textColor, Color outline, int arc) {
-        super(text);
-        this.fill = fill;
-        this.outline = outline;
-        this.arc = arc;
-        setFont(UiStyle.BODY);
+        setText(text);
+        setBackground(fill);
         setForeground(textColor);
-        setContentAreaFilled(false);
-        setOpaque(false);
+        setFont(UiStyle.BODY);
         setBorder(BorderFactory.createEmptyBorder());
-        setBorderPainted(false);
-        setFocusPainted(false);
-    }
-
-    @Override
-    protected void paintComponent(Graphics graphics) {
-        UiStyle.paintSurface(graphics, getWidth(), getHeight(), arc, fill, outline);
-        super.paintComponent(graphics);
+        setShape(arc, outline);
     }
 }
 

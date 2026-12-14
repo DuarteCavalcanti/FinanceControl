@@ -4,9 +4,9 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Font;
-import java.awt.Graphics;
 import java.awt.GridBagLayout;
 import java.awt.LayoutManager;
+import java.awt.event.ActionListener;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -32,8 +32,17 @@ public class SummaryCardPanel extends RoundedPanel {
     }
 
     public SummaryCardPanel(String title, String linkText) {
+        this(title, linkText, getCardIconPath(title));
+    }
+
+    public SummaryCardPanel(String title, String linkText, String iconPath) {
         super(new BorderLayout(), UiStyle.BACKGROUND, UiStyle.BORDER, 30);
-        fullIcon = loadCardIcon(title);
+        boolean hasDetailsLink = linkText != null && !linkText.isEmpty();
+        ImageIcon icon = iconPath == null ? null : UiStyle.icon(iconPath);
+        if (icon != null && !hasDetailsLink) {
+            icon = UiStyle.scaleIcon(icon, 52);
+        }
+        fullIcon = icon;
         if (fullIcon == null) {
             smallIcon = null;
         } else {
@@ -54,7 +63,7 @@ public class SummaryCardPanel extends RoundedPanel {
         amountLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         detailsButton = new JButton(linkText);
-        if (linkText != null && !linkText.isEmpty()) {
+        if (hasDetailsLink) {
             detailsButton.setText(linkText + " \u2192");
         }
         detailsButton.setForeground(UiStyle.GREEN);
@@ -65,8 +74,10 @@ public class SummaryCardPanel extends RoundedPanel {
         text.add(titleLabel);
         text.add(Box.createVerticalStrut(3));
         text.add(amountLabel);
-        text.add(Box.createVerticalStrut(6));
-        text.add(detailsButton);
+        if (hasDetailsLink) {
+            text.add(Box.createVerticalStrut(6));
+            text.add(detailsButton);
+        }
 
         JPanel center = UiStyle.panel(new GridBagLayout());
         java.awt.GridBagConstraints position = new java.awt.GridBagConstraints();
@@ -77,8 +88,13 @@ public class SummaryCardPanel extends RoundedPanel {
         applySize(false);
     }
 
+    public void addDetailsListener(ActionListener listener) {
+        detailsButton.addActionListener(listener);
+    }
+
     public void setAmountText(String text) {
         amountLabel.setText(text);
+        amountLabel.getParent().invalidate();
     }
 
     @Override
@@ -109,7 +125,7 @@ public class SummaryCardPanel extends RoundedPanel {
         }
     }
 
-    private ImageIcon loadCardIcon(String title) {
+    private static String getCardIconPath(String title) {
         String fileName;
         if ("Monthly balance".equals(title)) {
             fileName = "MonthlyBalanceIcon.png";
@@ -122,33 +138,21 @@ public class SummaryCardPanel extends RoundedPanel {
         } else {
             return null;
         }
-        return UiStyle.icon("/icons_summarycards/" + fileName);
+        return "/icons_summarycards/" + fileName;
     }
 }
 
-class RoundedPanel extends JPanel {
+class RoundedPanel extends AuthRoundedPanel {
     private static final long serialVersionUID = 1L;
 
-    private final Color fill;
-    private Color outline;
-    private final int arc;
-
     RoundedPanel(LayoutManager layout, Color fill, Color outline, int arc) {
-        super(layout);
-        this.fill = fill;
-        this.outline = outline;
-        this.arc = arc;
-        setOpaque(false);
+        setLayout(layout);
+        setBackground(fill);
+        setOutlineColor(outline);
+        setCornerDiameter(arc);
     }
 
     void setOutline(Color color) {
-        outline = color;
-        repaint();
-    }
-
-    @Override
-    protected void paintComponent(Graphics graphics) {
-        super.paintComponent(graphics);
-        UiStyle.paintSurface(graphics, getWidth(), getHeight(), arc, fill, outline);
+        setOutlineColor(color);
     }
 }
