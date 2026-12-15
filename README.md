@@ -22,8 +22,7 @@ Dessa forma, busca oferecer uma maneira simples e prática de acompanhar a situa
 
 - Registro de receitas: permitir o cadastro de entradas financeiras, informando descrição, valor, data e categoria.
 - Registro de despesas: permitir o cadastro de saídas financeiras, informando descrição, valor, data e categoria.
-- Gerenciamento de categorias: permitir criar e utilizar categorias para organizar receitas e despesas.
-- Definição de metas financeiras: permitir cadastrar metas de economia ou limites de gastos para auxiliar no planejamento financeiro.
+- Registro de Investimento: permitir o cadastro de investimentos, informando o nome e a data, a cotação é consultada.
 - Visualização do saldo mensal: apresentar o total de receitas, o total de despesas e o saldo do mês selecionado.
 - Consulta de movimentações: permitir visualizar as receitas e despesas registradas, facilitando o acompanhamento financeiro.
 
@@ -32,4 +31,4 @@ Dessa forma, busca oferecer uma maneira simples e prática de acompanhar a situa
 [Repositório](https://github.com/DuarteCavalcanti/FinanceControl.git)
 
 # Figma
-[Protótipo 1](https://www.figma.com/design/dpt6zxfXV26Cq4rm5ke9WL/Finance-Control?node-id=0-1&t=iYuCUNuqXpMTbui5-1)
+[Figma](https://www.figma.com/design/dpt6zxfXV26Cq4rm5ke9WL/Finance-Control?node-id=0-1&t=iYuCUNuqXpMTbui5-1)
