@@ -3,21 +3,22 @@ package screens_components;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Dimension;
-import java.awt.Color;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.ItemEvent;
 import java.awt.event.ItemListener;
 import java.awt.event.KeyEvent;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.FontMetrics;
-import java.awt.Graphics;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.GridLayout;
-import java.awt.Insets;
-import java.text.ParseException;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
+import java.util.Locale;
 
 import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
@@ -37,8 +38,11 @@ import javax.swing.SpinnerDateModel;
 
 import model.Transaction;
 import model.TransactionType;
+
 import repository.TransactionRepository;
+
 import service.TransactionService;
+import service.TransactionValues;
 
 public class NewTransactionDialog extends JDialog implements ActionListener, ItemListener {
     private static final long serialVersionUID = 1L;
@@ -54,7 +58,12 @@ public class NewTransactionDialog extends JDialog implements ActionListener, Ite
     private final JTextField amount = new PlaceholderField("R$ 0,00");
     private final PlaceholderField investmentName = new PlaceholderField("E.x. / PETR4");
     private final PlaceholderField quantity = new PlaceholderField("E.x. / 10");
-    private final JTextField unitPrice = new JTextField("\u2014");
+    private final JTextField unitPrice = new PlaceholderField("0,00");
+    private PriceLookup priceLookup;
+    private final FormField nameField = new FormField("Name *", investmentName, true);
+    private final FormField quantityField = new FormField("Quantity *", quantity, true);
+    private final FormField priceField = new FormField(PriceLookup.PRICE_TITLE, unitPrice, true);
+    private boolean usesQuantity;
     private final JSpinner date = new JSpinner(new SpinnerDateModel());
     private final JComboBox<String> category = new JComboBox<>();
     private final DefaultComboBoxModel<String> categoryOptions =
@@ -78,9 +87,20 @@ public class NewTransactionDialog extends JDialog implements ActionListener, Ite
     private JFormattedTextField dateText;
     private RoundedButton saveButton;
     private TransactionRepository repository;
+    private final Transaction original;
+    private final TransactionValues values = new TransactionValues();
 
     public NewTransactionDialog() {
-        UiStyle.configureDialog(this, "Add transaction");
+        this(null);
+    }
+
+    public NewTransactionDialog(Transaction original) {
+        this.original = original;
+        String title = "Add transaction";
+        if (original != null) {
+            title = "Edit transaction";
+        }
+        UiStyle.configureDialog(this, title);
 
         RoundedPanel main = new RoundedPanel(new BorderLayout(0, 26),
             UiStyle.BACKGROUND, UiStyle.BORDER, 28);
@@ -94,7 +114,63 @@ public class NewTransactionDialog extends JDialog implements ActionListener, Ite
 
         getRootPane().registerKeyboardAction(this,
             KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
+        if (original != null) {
+            loadTransaction();
+        }
+        // Só observamos os campos depois de carregar a compra para preservar o preço salvo.
+        priceLookup = new PriceLookup(this, investmentName, dateText, unitPrice, priceField);
+        priceLookup.setAutomatic(usesBrapi());
         pack();
+    }
+
+    private void loadTransaction() {
+        saveButton.setText("Save changes");
+        if (original.getType() == TransactionType.INCOME) {
+            incomeButton.setSelected(true);
+        } else if (original.getType() == TransactionType.INVESTMENT) {
+            investmentButton.setSelected(true);
+        }
+        String savedCategory = original.getCategory();
+        if (savedCategory != null && !savedCategory.isBlank()) {
+            DefaultComboBoxModel<String> options = categoryOptions;
+            if (investmentButton.isSelected()) {
+                options = investmentOptions;
+            }
+            if (options.getIndexOf(savedCategory) < 0) {
+                category.addItem(savedCategory);
+            }
+            category.setSelectedItem(savedCategory);
+        }
+
+        try {
+            JSpinner.DateEditor editor = (JSpinner.DateEditor) date.getEditor();
+            date.setValue(editor.getFormat().parse(original.getDate()));
+        } catch (java.text.ParseException exception) {
+            dateText.setText(original.getDate());
+        }
+        String text = original.getDescription();
+        if (!usesQuantity) {
+            description.setText(text);
+            amount.setText(String.format(Locale.ROOT, "%.2f", original.getAmount()).replace('.', ','));
+            return;
+        }
+
+        loadInvestment(text);
+    }
+
+    private void loadInvestment(String text) {
+        // Os lançamentos antigos guardam quantidade e preço no texto "MXRF11 (20 x R$ 8,54)".
+        int start = text.lastIndexOf(" (");
+        int separator = text.indexOf(" x R$", start);
+        if (start > 0 && separator > start + 2 && text.endsWith(")")) {
+            investmentName.setText(text.substring(0, start));
+            quantity.setText(text.substring(start + 2, separator));
+            String price = text.substring(separator + " x R$".length(), text.length() - 1);
+            unitPrice.setText(price.replace("\u00a0", "").trim());
+        } else {
+            investmentName.setText(text);
+            priceField.setError("Enter the original price and quantity.");
+        }
     }
 
     private JPanel createTop() {
@@ -102,7 +178,7 @@ public class NewTransactionDialog extends JDialog implements ActionListener, Ite
         JPanel header = UiStyle.panel(new BorderLayout(16, 0));
         JPanel titles = UiStyle.panel(new BorderLayout(0, 4));
 
-        JLabel title = UiStyle.label("Add transaction", new Font("Inter", Font.BOLD, 28), UiStyle.TEXT);
+        JLabel title = UiStyle.label(getTitle(), new Font("Inter", Font.BOLD, 28), UiStyle.TEXT);
         JLabel subtitle = UiStyle.label("Organize your transactions in a few steps.",
             UiStyle.BODY, UiStyle.MUTED);
         titles.add(title, BorderLayout.NORTH);
@@ -143,10 +219,7 @@ public class NewTransactionDialog extends JDialog implements ActionListener, Ite
         styleTextField(investmentName);
         styleTextField(quantity);
         styleTextField(unitPrice);
-        unitPrice.setEditable(false);
-        unitPrice.setToolTipText("Price for the selected asset and purchase date.");
         configureDate();
-
         category.setModel(categoryOptions);
         category.setBorder(BorderFactory.createEmptyBorder());
         category.setBackground(UiStyle.INPUT);
@@ -164,14 +237,14 @@ public class NewTransactionDialog extends JDialog implements ActionListener, Ite
         row.fill = GridBagConstraints.BOTH;
         row.insets = new Insets(0, 0, 5, 0);
         JPanel nameAndPrice = UiStyle.panel(new GridLayout(1, 2, 24, 0));
-        nameAndPrice.add(new FormField("Name *", investmentName, true));
-        nameAndPrice.add(new FormField("Price", unitPrice, true));
+        nameAndPrice.add(nameField);
+        nameAndPrice.add(priceField);
         nameRow.add(descriptionField, MANUAL_FIELDS);
         nameRow.add(nameAndPrice, QUOTED_FIELDS);
         form.add(nameRow, row);
 
         quantityColumn.add(amountField, MANUAL_FIELDS);
-        quantityColumn.add(new FormField("Quantity *", quantity, true), QUOTED_FIELDS);
+        quantityColumn.add(quantityField, QUOTED_FIELDS);
         JPanel amountAndDate = UiStyle.panel(new GridLayout(1, 2, 24, 0));
         amountAndDate.add(quantityColumn);
         amountAndDate.add(dateField);
@@ -238,6 +311,11 @@ public class NewTransactionDialog extends JDialog implements ActionListener, Ite
         updateInvestmentFields();
     }
 
+    private boolean usesBrapi() {
+        Object type = category.getSelectedItem();
+        return investmentButton.isSelected() && ("FIIs".equals(type) || "A\u00e7\u00f5es".equals(type));
+    }
+
     private void updateInvestmentFields() {
         Object selectedType = category.getSelectedItem();
         String nameExample = "";
@@ -269,22 +347,20 @@ public class NewTransactionDialog extends JDialog implements ActionListener, Ite
             description.setPlaceholder("E.x. / Coffee and snacks");
         }
 
-        if (!nameExample.isEmpty()) {
+        usesQuantity = !nameExample.isEmpty();
+        if (priceLookup != null) {
+            priceLookup.setAutomatic(usesBrapi());
+            priceLookup.schedule();
+        }
+        // O CardLayout troca os campos sem precisar reconstruir a janela.
+        if (usesQuantity) {
             investmentName.setPlaceholder("E.x. / " + nameExample);
             quantity.setPlaceholder("E.x. / " + quantityExample);
             nameLayout.show(nameRow, QUOTED_FIELDS);
             quantityLayout.show(quantityColumn, QUOTED_FIELDS);
-            saveButton.setEnabled(false);
-            saveButton.setBackground(UiStyle.BUTTON);
-            saveButton.setForeground(UiStyle.MUTED);
-            saveButton.setToolTipText("Price lookup is required before saving this investment.");
         } else {
             nameLayout.show(nameRow, MANUAL_FIELDS);
             quantityLayout.show(quantityColumn, MANUAL_FIELDS);
-            saveButton.setEnabled(true);
-            saveButton.setBackground(UiStyle.ACTION);
-            saveButton.setForeground(UiStyle.ACTION_TEXT);
-            saveButton.setToolTipText(null);
         }
     }
 
@@ -301,51 +377,98 @@ public class NewTransactionDialog extends JDialog implements ActionListener, Ite
         repository = transactionRepository;
     }
 
-    private void saveTransaction() {
+    @Override
+    public void dispose() {
+        if (priceLookup != null) {
+            priceLookup.stop();
+        }
+        super.dispose();
+    }
+
+    // O modo estrito rejeita datas inexistentes, como 31/02.
+    static final DateTimeFormatter DATE_FORMAT =
+        DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
+
+    LocalDate readDate() {
+        try {
+            LocalDate day = LocalDate.parse(dateText.getText().trim(), DATE_FORMAT);
+            dateField.setError("");
+            return day;
+        } catch (DateTimeParseException exception) {
+            dateField.setError("Enter a valid date (DD/MM/YYYY).");
+            return null;
+        }
+    }
+
+    private Transaction readInvestment(LocalDate day) {
+        String name = investmentName.getText().trim();
+        nameField.setError("");
+        priceField.setError("");
+        quantityField.setError("");
+        if (name.isEmpty()) {
+            nameField.setError("Enter an asset.");
+        }
+
+        double price;
+        try {
+            price = values.parseAmount(unitPrice.getText().trim());
+        } catch (NumberFormatException exception) {
+            priceField.setError("Enter a positive price in BRL.");
+            return null;
+        }
+        if (!Double.isFinite(price) || price <= 0) {
+            priceField.setError("Enter a positive price in BRL.");
+            return null;
+        }
+
+        String units = quantity.getText().trim().replace(',', '.');
+        if (!values.isValidQuantity(units)) {
+            quantityField.setError("Enter a quantity, e.g. 10 or 0,05.");
+            return null;
+        }
+        double total = values.calculateTotal(units, price);
+        if (total <= 0 || !Double.isFinite(total)) {
+            quantityField.setError("Check the quantity and total.");
+            return null;
+        }
+        if (name.isEmpty()) {
+            return null;
+        }
+        String text = name + " (" + units.replace('.', ',') + " x " + UiStyle.currency(price) + ")";
+        return createTransaction(text, total, day);
+    }
+
+    private Transaction readManualTransaction(LocalDate day) {
         String text = description.getText().trim();
-        String descriptionError = "";
+        descriptionField.setError("");
+        amountField.setError("");
         if (text.isEmpty()) {
-            descriptionError = "Enter a description.";
+            descriptionField.setError("Enter a description.");
         }
 
-        String amountText = amount.getText().trim();
-        double value = 0;
-        String amountError = "";
-        if (amountText.isEmpty()) {
-            amountError = "Enter an amount.";
-        } else {
-            try {
-                value = parseAmount(amountText);
-                if (value <= 0) {
-                    amountError = "The amount must be greater than zero.";
-                }
-            } catch (NumberFormatException exception) {
-                amountError = "Enter a valid amount, such as 25.000,50.";
-            }
+        double value;
+        try {
+            value = values.parseAmount(amount.getText().trim());
+        } catch (NumberFormatException exception) {
+            amountField.setError("Enter a valid amount, such as 25.000,50.");
+            return null;
         }
-
-        String day = null;
-        String dateError = "";
-        if (dateText.getText().trim().isEmpty()) {
-            dateError = "Select a date.";
-        } else {
-            try {
-                date.commitEdit();
-                JSpinner.DateEditor editor = (JSpinner.DateEditor) date.getEditor();
-                day = editor.getFormat().format(date.getValue());
-            } catch (ParseException exception) {
-                dateError = "Enter a valid date (DD/MM/YYYY).";
-            }
+        if (value <= 0 || !Double.isFinite(value)) {
+            amountField.setError("The amount must be greater than zero.");
+            return null;
         }
-
-        // Validate all required fields before returning.
-        descriptionField.setError(descriptionError);
-        amountField.setError(amountError);
-        dateField.setError(dateError);
-        if (!descriptionError.isEmpty() || !amountError.isEmpty() || !dateError.isEmpty()) {
-            return;
+        if (text.isEmpty()) {
+            return null;
         }
+        return createTransaction(text, value, day);
+    }
 
+    private Transaction createTransaction(String text, double value, LocalDate dateValue) {
+        // A data e os demais campos são validados juntos para mostrar todos os erros de uma vez.
+        if (dateValue == null) {
+            return null;
+        }
+        String day = dateValue.format(DATE_FORMAT);
         int type = TransactionType.EXPENSE;
         if (incomeButton.isSelected()) {
             type = TransactionType.INCOME;
@@ -358,7 +481,24 @@ public class NewTransactionDialog extends JDialog implements ActionListener, Ite
             selectedCategory = (String) category.getSelectedItem();
         }
 
-        Transaction transaction = new Transaction(text, value, day, selectedCategory, type);
+        if (original == null) {
+            return new Transaction(text, value, day, selectedCategory, type);
+        }
+        // Ao editar, mantemos o identificador para atualizar a mesma linha do banco.
+        return new Transaction(original.getId(), text, value, day, selectedCategory, type);
+    }
+
+    private void saveTransaction() {
+        LocalDate day = readDate();
+        Transaction transaction;
+        if (usesQuantity) {
+            transaction = readInvestment(day);
+        } else {
+            transaction = readManualTransaction(day);
+        }
+        if (transaction == null) {
+            return;
+        }
         String error = new TransactionService().validateTransaction(transaction);
         if (!error.isEmpty()) {
             JOptionPane.showMessageDialog(this, error);
@@ -370,195 +510,16 @@ public class NewTransactionDialog extends JDialog implements ActionListener, Ite
         }
 
         try {
-            repository.add(transaction);
+            if (original == null) {
+                repository.add(transaction);
+            } else {
+                repository.update(transaction);
+            }
         } catch (IllegalStateException exception) {
             JOptionPane.showMessageDialog(this, exception.getMessage());
             return;
         }
         JOptionPane.showMessageDialog(this, "Transaction saved successfully.");
         dispose();
-    }
-
-    private double parseAmount(String text) {
-        String sign = "";
-        if (!text.isEmpty() && (text.charAt(0) == '+' || text.charAt(0) == '-')) {
-            sign = text.substring(0, 1);
-            text = text.substring(1);
-        }
-
-        int decimal = text.indexOf(',');
-        int dot = text.indexOf('.');
-        if (decimal < 0 && dot >= 0 && text.indexOf('.', dot + 1) < 0) {
-            int count = text.length() - dot - 1;
-            if (count == 1 || count == 2) {
-                decimal = dot;
-            }
-        }
-
-        String wholePart = text;
-        String fractionalPart = "";
-        if (decimal >= 0) {
-            wholePart = text.substring(0, decimal);
-            String digits = text.substring(decimal + 1);
-            if (digits.length() > 2 || !hasOnlyDigits(digits)) {
-                throw new NumberFormatException();
-            }
-            fractionalPart = "." + digits;
-        }
-        return Double.parseDouble(sign + readWholePart(wholePart) + fractionalPart);
-    }
-
-    private String readWholePart(String text) {
-        int dot = text.indexOf('.');
-        if (dot < 0) {
-            if (!hasOnlyDigits(text)) {
-                throw new NumberFormatException();
-            }
-            return text;
-        }
-
-        String digits = text.substring(0, dot);
-        if (digits.length() > 3 || !hasOnlyDigits(digits)) {
-            throw new NumberFormatException();
-        }
-
-        int start = dot + 1;
-        while (start <= text.length()) {
-            int end = text.indexOf('.', start);
-            if (end < 0) {
-                end = text.length();
-            }
-            String group = text.substring(start, end);
-            if (group.length() != 3 || !hasOnlyDigits(group)) {
-                throw new NumberFormatException();
-            }
-            digits = digits + group;
-            start = end + 1;
-        }
-        return digits;
-    }
-
-    private boolean hasOnlyDigits(String text) {
-        if (text.isEmpty()) {
-            return false;
-        }
-        for (int i = 0; i < text.length(); i++) {
-            char digit = text.charAt(i);
-            if (digit < '0' || digit > '9') {
-                return false;
-            }
-        }
-        return true;
-    }
-}
-
-class FormField extends JPanel {
-    private static final long serialVersionUID = 1L;
-
-    private final JLabel title;
-    private final JLabel error;
-    private final RoundedPanel surface;
-    private final JComponent input;
-
-    FormField(String text, JComponent input, boolean required) {
-        super(new BorderLayout(0, 7));
-        setOpaque(false);
-        this.input = input;
-
-        title = UiStyle.label(text, UiStyle.BODY, UiStyle.TEXT);
-        title.setLabelFor(input);
-        add(title, BorderLayout.NORTH);
-
-        surface = new RoundedPanel(new BorderLayout(), UiStyle.INPUT, UiStyle.BORDER, 22);
-        surface.setBorder(BorderFactory.createEmptyBorder(0, 17, 0, 17));
-        surface.setPreferredSize(new Dimension(0, 56));
-        surface.add(input, BorderLayout.CENTER);
-        add(surface, BorderLayout.CENTER);
-
-        error = UiStyle.label("", new Font("Inter", Font.PLAIN, 12), UiStyle.ERROR);
-        if (required) {
-            Dimension errorSize = new Dimension(0, 16);
-            error.setPreferredSize(errorSize);
-            error.setMinimumSize(errorSize);
-            add(error, BorderLayout.SOUTH);
-        }
-    }
-
-    void setTitle(String text) {
-        title.setText(text);
-    }
-
-    void setError(String message) {
-        error.setText(message);
-        if (message.isEmpty()) {
-            surface.setOutline(UiStyle.BORDER);
-            input.getAccessibleContext().setAccessibleDescription(null);
-        } else {
-            surface.setOutline(UiStyle.ERROR);
-            input.getAccessibleContext().setAccessibleDescription(message);
-        }
-    }
-}
-
-class PlaceholderField extends JTextField {
-    private static final long serialVersionUID = 1L;
-    private String placeholder;
-
-    PlaceholderField(String placeholder) {
-        this.placeholder = placeholder;
-    }
-
-    void setPlaceholder(String placeholder) {
-        this.placeholder = placeholder;
-        repaint();
-    }
-
-    @Override
-    protected void paintComponent(Graphics graphics) {
-        super.paintComponent(graphics);
-        if (getText().isEmpty()) {
-            Graphics brush = graphics.create();
-            brush.setFont(getFont());
-            brush.setColor(UiStyle.MUTED);
-            FontMetrics metrics = brush.getFontMetrics();
-            int baseline = (getHeight() - metrics.getHeight()) / 2 + metrics.getAscent();
-            brush.drawString(placeholder, 0, baseline);
-            brush.dispose();
-        }
-    }
-}
-
-class TransactionToggleButton extends JToggleButton {
-    private static final long serialVersionUID = 1L;
-
-    private final Color fill;
-    private final Color outline;
-    private final Color selectedFill;
-    private final int arc;
-
-    TransactionToggleButton(String text, Color fill, Color outline,
-            Color selectedFill, Color textColor, int arc) {
-        super(text);
-        this.fill = fill;
-        this.outline = outline;
-        this.selectedFill = selectedFill;
-        this.arc = arc;
-        setFont(UiStyle.BODY);
-        setForeground(textColor);
-        setContentAreaFilled(false);
-        setOpaque(false);
-        setBorder(BorderFactory.createEmptyBorder());
-        setBorderPainted(false);
-        setFocusPainted(false);
-    }
-
-    @Override
-    protected void paintComponent(Graphics graphics) {
-        Color background = fill;
-        if (isSelected()) {
-            background = selectedFill;
-        }
-        UiStyle.paintSurface(graphics, getWidth(), getHeight(), arc, background, outline);
-        super.paintComponent(graphics);
     }
 }

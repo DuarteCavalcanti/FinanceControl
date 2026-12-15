@@ -47,6 +47,7 @@ public class AuthRoundedButton extends JButton {
         AuthRoundedPanel.paintRoundedSurface(graphics, getWidth(), getHeight(), cornerDiameter,
             getBackground(), outline, 1);
 
+        // A borda interna indica qual botão está selecionado pelo teclado.
         if (isFocusOwner()) {
             Graphics2D graphicsCopy = (Graphics2D) graphics.create();
             graphicsCopy.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);

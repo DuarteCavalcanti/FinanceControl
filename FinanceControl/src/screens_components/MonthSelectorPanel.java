@@ -11,6 +11,7 @@ import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.function.Consumer;
+
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -26,8 +27,6 @@ public class MonthSelectorPanel extends JPanel implements ActionListener {
     private YearMonth selectedMonth = YearMonth.now();
 
     private OverviewPanel overviewPanel;
-
-    // Listener para atualizar outras telas
     private Consumer<YearMonth> monthChangeListener;
 
     private final JLabel monthLabel;
@@ -38,7 +37,6 @@ public class MonthSelectorPanel extends JPanel implements ActionListener {
         super(new FlowLayout(FlowLayout.CENTER, 10, 10));
 
         setOpaque(false);
-
         setBorder(BorderFactory.createMatteBorder(
             0, 0, 1, 0, UiStyle.DIVIDER
         ));
@@ -75,7 +73,6 @@ public class MonthSelectorPanel extends JPanel implements ActionListener {
         button.setPreferredSize(new Dimension(20, 30));
         button.setFont(new Font("Dialog", Font.PLAIN, 14));
         button.setForeground(UiStyle.TEXT);
-
         button.setContentAreaFilled(false);
         button.setBorder(BorderFactory.createEmptyBorder());
         button.setFocusPainted(false);
@@ -88,22 +85,18 @@ public class MonthSelectorPanel extends JPanel implements ActionListener {
 
     @Override
     public void actionPerformed(ActionEvent event) {
-
         if (event.getSource() == previousButton) {
             selectedMonth = selectedMonth.minusMonths(1);
-
         } else if (event.getSource() == nextButton) {
             selectedMonth = selectedMonth.plusMonths(1);
         }
 
         monthLabel.setText(selectedMonth.format(MONTH_FORMAT));
 
-        // Atualiza a Overview
         if (overviewPanel != null) {
             overviewPanel.setSelectedMonth(selectedMonth);
         }
 
-        // Atualiza as demais telas
         if (monthChangeListener != null) {
             monthChangeListener.accept(selectedMonth);
         }
@@ -117,7 +110,6 @@ public class MonthSelectorPanel extends JPanel implements ActionListener {
         }
     }
 
-    // Define a tela que receberá as mudanças de mês
     public void setMonthChangeListener(Consumer<YearMonth> listener) {
         this.monthChangeListener = listener;
 

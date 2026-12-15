@@ -4,9 +4,11 @@ import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.event.ActionListener;
+
 import javax.swing.BorderFactory;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
+
 import model.User;
 import screens_components.MonthSelectorPanel;
 import screens_components.OverviewPanel;
@@ -30,7 +32,7 @@ public class StartPage extends JFrame {
 
         this.loginService = loginService;
         initialize(loginService.getCurrentUser().getId());
-    }
+    }it
 
     private void initialize(int userId) {
         setTitle("FinanceControl");
@@ -45,21 +47,31 @@ public class StartPage extends JFrame {
         MonthSelectorPanel monthSelectorPanel = new MonthSelectorPanel();
         content.add(monthSelectorPanel, BorderLayout.NORTH);
 
+        SidePanel sidePanel = new SidePanel();
+        content.add(sidePanel, BorderLayout.WEST);
+
+        InvestmentsPage investmentsPage = new InvestmentsPage();
+
+        OverviewPanel overviewPanel = new OverviewPanel(
+                userId,
+                investmentsPage.getInvestmentsPanel()
+        );
+
         CardLayout sectionsLayout = new CardLayout();
         JPanel sections = new JPanel(sectionsLayout);
         sections.setOpaque(false);
 
-        OverviewPanel overviewPanel = new OverviewPanel(userId);
-        InvestmentsPage investmentsPage = new InvestmentsPage();
-
         sections.add(overviewPanel, "overview");
         sections.add(investmentsPage, "investments");
 
+        PerformancePanel performancePanel = new PerformancePanel(userId);
+        sections.add(performancePanel, "performance");
+
+        monthSelectorPanel.setMonthChangeListener(
+        performancePanel::setSelectedMonth
+        );
+
         content.add(sections, BorderLayout.CENTER);
-
-        SidePanel sidePanel = new SidePanel();
-        content.add(sidePanel, BorderLayout.WEST);
-
         monthSelectorPanel.setOverviewPanel(overviewPanel);
 
         ActionListener openOverview = event -> {
@@ -73,15 +85,8 @@ public class StartPage extends JFrame {
         };
 
         ActionListener openPerformance = event -> {
-            if (sections.getComponentCount() == 2) {
-                PerformancePanel performancePanel =
-                        new PerformancePanel(userId);
-
-                sections.add(performancePanel, "performance");
-            }
-
-            sidePanel.selectPerformance();
-            sectionsLayout.show(sections, "performance");
+        sidePanel.selectPerformance();
+        sectionsLayout.show(sections, "performance");
         };
 
         sidePanel.addOverviewListener(openOverview);

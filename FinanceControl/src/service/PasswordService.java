@@ -13,12 +13,14 @@ public class PasswordService {
     private static final int KEY_LENGTH = 256;
 
     public static String createHash(String password) {
+        // Cada senha recebe um valor aleatório (salt). Senhas iguais geram resultados diferentes.
         byte[] salt = new byte[16];
         SecureRandom random = new SecureRandom();
         random.nextBytes(salt);
 
         byte[] hash = calculateHash(password, salt, ITERATIONS);
 
+        // Base64 permite guardar os bytes como texto. Os dois pontos separam os três campos.
         return ITERATIONS + ":"
             + Base64.getEncoder().encodeToString(salt) + ":"
             + Base64.getEncoder().encodeToString(hash);
@@ -49,6 +51,7 @@ public class PasswordService {
                 return false;
             }
 
+            // Repetimos o cálculo com o salt salvo e comparamos os resultados.
             byte[] actualHash = calculateHash(password, salt, iterations);
 
             return MessageDigest.isEqual(expectedHash, actualHash);
@@ -58,6 +61,7 @@ public class PasswordService {
     }
 
     private static byte[] calculateHash(String password, byte[] salt, int iterations) {
+        // O Java aplica PBKDF2 várias vezes. O banco guarda o resultado, sem a senha original.
         PBEKeySpec specification =
             new PBEKeySpec(password.toCharArray(), salt, iterations, KEY_LENGTH);
 

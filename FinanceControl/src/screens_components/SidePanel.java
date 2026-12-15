@@ -1,4 +1,3 @@
-
 package screens_components;
 
 import java.awt.Color;
@@ -7,9 +6,8 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.event.ActionListener;
-import java.awt.event.ItemEvent;
-import java.awt.event.ItemListener;
 import java.awt.image.BufferedImage;
+
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -29,16 +27,12 @@ public class SidePanel extends JPanel {
     private static final Font TITLE_FONT = new Font("Inter", Font.BOLD, 14);
     private static final Font BUTTON_FONT = new Font("Inter Medium", Font.PLAIN, 17);
 
-    private final RoundedToggleButton overviewButton;
-    private final RoundedToggleButton performanceButton;
-    private final RoundedToggleButton investmentsButton;
-    private final RoundedToggleButton costOfLivingButton;
+    private final JToggleButton overviewButton;
+    private final JToggleButton performanceButton;
+    private final JToggleButton investmentsButton;
+    private final JToggleButton costOfLivingButton;
 
     public SidePanel() {
-        this(null);
-    }
-
-    public SidePanel(ActionListener navigationListener) {
         setOpaque(false);
         setPreferredSize(new Dimension(228, 480));
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
@@ -74,13 +68,6 @@ public class SidePanel extends JPanel {
         costOfLivingButton = addNavigationButton(
             navigation, "Cost Of Living", "CostOfLivingIcon"
         );
-
-        if (navigationListener != null) {
-            overviewButton.addActionListener(navigationListener);
-            performanceButton.addActionListener(navigationListener);
-            investmentsButton.addActionListener(navigationListener);
-            costOfLivingButton.addActionListener(navigationListener);
-        }
     }
 
     public void addOverviewListener(ActionListener listener) {
@@ -126,7 +113,7 @@ public class SidePanel extends JPanel {
         ButtonGroup group, String text, String iconName
     ) {
         RoundedToggleButton button = new RoundedToggleButton(
-            text, null, null, SELECTED_BACKGROUND, UiStyle.GREEN, 18
+            text, SELECTED_BACKGROUND, UiStyle.GREEN
         );
 
         button.setFont(BUTTON_FONT);
@@ -165,67 +152,5 @@ public class SidePanel extends JPanel {
         graphics.dispose();
 
         return new ImageIcon(square);
-    }
-}
-
-class RoundedToggleButton extends JToggleButton implements ItemListener {
-    private static final long serialVersionUID = 1L;
-
-    private final Color fill;
-    private final Color outline;
-    private final Color selectedFill;
-    private final Color selectedText;
-    private final int arc;
-
-    RoundedToggleButton(
-        String text,
-        Color fill,
-        Color outline,
-        Color selectedFill,
-        Color selectedText,
-        int arc
-    ) {
-        super(text);
-
-        this.fill = fill;
-        this.outline = outline;
-        this.selectedFill = selectedFill;
-        this.selectedText = selectedText;
-        this.arc = arc;
-
-        setFont(UiStyle.BODY);
-        setForeground(UiStyle.TEXT);
-        setContentAreaFilled(false);
-        setOpaque(false);
-        setBorder(BorderFactory.createEmptyBorder());
-        setBorderPainted(false);
-        setFocusPainted(false);
-
-        addItemListener(this);
-    }
-
-    @Override
-    public void itemStateChanged(ItemEvent event) {
-        if (isSelected()) {
-            setForeground(selectedText);
-        } else {
-            setForeground(UiStyle.TEXT);
-        }
-        repaint();
-    }
-
-    @Override
-    protected void paintComponent(Graphics graphics) {
-        if (isSelected()) {
-            UiStyle.paintSurface(
-                graphics, getWidth(), getHeight(), arc, selectedFill, null
-            );
-        } else if (fill != null || outline != null) {
-            UiStyle.paintSurface(
-                graphics, getWidth(), getHeight(), arc, fill, outline
-            );
-        }
-
-        super.paintComponent(graphics);
     }
 }

@@ -37,6 +37,7 @@ public class AuthRoundedPanel extends JPanel {
 
     static void paintRoundedSurface(Graphics graphics, int width, int height,
             int diameter, Color fill, Color outline, int borderWidth) {
+        // A cópia permite suavizar as curvas sem mudar o desenho dos outros componentes.
         Graphics2D graphicsCopy = (Graphics2D) graphics.create();
         graphicsCopy.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 

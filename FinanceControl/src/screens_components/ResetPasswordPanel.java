@@ -4,39 +4,32 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.GridLayout;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 
-
-import java.awt.Window;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import javax.swing.JFrame;
-import javax.swing.JOptionPane;
-import javax.swing.SwingUtilities;
 import service.EmailValidation;
 import service.LoginService;
 
-import java.awt.GridLayout;
-import javax.swing.JPasswordField;
-
-public class ResetPasswordPanel extends JPanel implements ActionListener {
+public class ResetPasswordPanel extends AuthPanel implements ActionListener {
+    private static final long serialVersionUID = 1L;
     private final LoginService loginService = new LoginService();
     private JTextField emailField;
     private AuthRoundedButton sendCodeButton;
     private AuthRoundedButton backButton;
-
 
     public ResetPasswordPanel() {
         this("");
     }
 
     public ResetPasswordPanel(String email) {
-        setOpaque(false);
-        setLayout(new BorderLayout());
 
         AuthRoundedPanel card = new AuthRoundedPanel();
         card.setPreferredSize(new Dimension(414, 308));
@@ -150,14 +143,4 @@ public class ResetPasswordPanel extends JPanel implements ActionListener {
         }
         JOptionPane.showMessageDialog(this, "The code has expired. Request a new code.");
     }
-
-    private void showPage(JFrame page) {
-        Window previous = SwingUtilities.getWindowAncestor(this);
-        page.setLocationRelativeTo(previous);
-        page.setVisible(true);
-        if (previous != null) {
-            previous.dispose();
-        }
-    }
-
 }

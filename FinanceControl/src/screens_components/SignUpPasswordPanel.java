@@ -4,23 +4,19 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
-import javax.swing.JPanel;
+import javax.swing.JOptionPane;
 import javax.swing.JPasswordField;
 
-
-import java.awt.Window;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import javax.swing.JFrame;
-import javax.swing.JOptionPane;
-import javax.swing.SwingUtilities;
 import service.EmailValidation;
 import service.LoginService;
 
-public class SignUpPasswordPanel extends JPanel implements ActionListener {
+public class SignUpPasswordPanel extends AuthPanel implements ActionListener {
+    private static final long serialVersionUID = 1L;
     private final LoginService loginService = new LoginService();
     private final String email;
     private JPasswordField passwordField;
@@ -28,15 +24,12 @@ public class SignUpPasswordPanel extends JPanel implements ActionListener {
     private AuthRoundedButton nextButton;
     private AuthRoundedButton backButton;
 
-
     public SignUpPasswordPanel() {
         this("");
     }
 
     public SignUpPasswordPanel(String email) {
         this.email = EmailValidation.normalize(email);
-        setOpaque(false);
-        setLayout(new BorderLayout());
 
         AuthRoundedPanel card = new AuthRoundedPanel();
         card.setPreferredSize(new Dimension(414, 382));
@@ -124,14 +117,4 @@ public class SignUpPasswordPanel extends JPanel implements ActionListener {
         JOptionPane.showMessageDialog(this, "Account created successfully. Sign in to continue.");
         showPage(new main_screens.LoginPage(email));
     }
-
-    private void showPage(JFrame page) {
-        Window previous = SwingUtilities.getWindowAncestor(this);
-        page.setLocationRelativeTo(previous);
-        page.setVisible(true);
-        if (previous != null) {
-            previous.dispose();
-        }
-    }
-
 }

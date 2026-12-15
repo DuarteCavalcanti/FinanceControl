@@ -89,7 +89,10 @@ public class LoginService {
                 return "This email is not registered.";
             }
             resetUserId = user.getId();
-            resetCode = String.valueOf(new SecureRandom().nextInt(900000) + 100000);
+            // Somar 100000 garante um código de seis dígitos.
+            SecureRandom random = new SecureRandom();
+            int number = random.nextInt(900000) + 100000;
+            resetCode = String.valueOf(number);
             resetExpiresAt = currentTimeMillis() + CODE_LIFETIME;
             return "";
         } catch (IllegalStateException exception) {
@@ -97,7 +100,7 @@ public class LoginService {
         }
     }
 
-    // Local classroom demonstration only: the UI displays this code instead of sending email.
+    // Na demonstração em sala, o código aparece na tela em vez de ser enviado por e-mail.
     public String getDemoResetCode() {
         if (!hasActiveReset() || resetVerified) {
             return null;

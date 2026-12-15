@@ -1,11 +1,9 @@
 package screens_components;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Font;
 import java.awt.GridBagLayout;
-import java.awt.LayoutManager;
 import java.awt.event.ActionListener;
 
 import javax.swing.BorderFactory;
@@ -38,7 +36,10 @@ public class SummaryCardPanel extends RoundedPanel {
     public SummaryCardPanel(String title, String linkText, String iconPath) {
         super(new BorderLayout(), UiStyle.BACKGROUND, UiStyle.BORDER, 30);
         boolean hasDetailsLink = linkText != null && !linkText.isEmpty();
-        ImageIcon icon = iconPath == null ? null : UiStyle.icon(iconPath);
+        ImageIcon icon = null;
+        if (iconPath != null) {
+            icon = UiStyle.icon(iconPath);
+        }
         if (icon != null && !hasDetailsLink) {
             icon = UiStyle.scaleIcon(icon, 52);
         }
@@ -99,7 +100,11 @@ public class SummaryCardPanel extends RoundedPanel {
 
     @Override
     public void doLayout() {
-        boolean narrow = getWidth() < 235;
+        int minimumWidth = 235;
+        if (detailsButton.getText().isEmpty()) {
+            minimumWidth = 270;
+        }
+        boolean narrow = getWidth() < minimumWidth;
         if (narrow != compact) {
             applySize(narrow);
         }
@@ -139,20 +144,5 @@ public class SummaryCardPanel extends RoundedPanel {
             return null;
         }
         return "/icons_summarycards/" + fileName;
-    }
-}
-
-class RoundedPanel extends AuthRoundedPanel {
-    private static final long serialVersionUID = 1L;
-
-    RoundedPanel(LayoutManager layout, Color fill, Color outline, int arc) {
-        setLayout(layout);
-        setBackground(fill);
-        setOutlineColor(outline);
-        setCornerDiameter(arc);
-    }
-
-    void setOutline(Color color) {
-        setOutlineColor(color);
     }
 }
