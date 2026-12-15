@@ -1,3 +1,5 @@
+package main_screens;
+
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
@@ -6,7 +8,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 
-public class DashboardFrame extends JFrame {
+public class DashboardFramepage extends JFrame {
+    private static final long serialVersionUID = 1L;
+
     private static final Color BACKGROUND = new Color(17, 20, 21);
     private static final Color PANEL = new Color(23, 26, 27);
     private static final Color BORDER = new Color(48, 53, 54);
@@ -15,7 +19,7 @@ public class DashboardFrame extends JFrame {
     private static final Color CORAL = new Color(255, 105, 91);
     private static final Color LIME = new Color(174, 224, 45);
 
-    private final FinanceService finance = new FinanceService();
+    private final FinanceServicepage finance = new FinanceServicepage();
     private final JLabel monthLabel = new JLabel();
     private LocalDate selectedMonth = LocalDate.of(2026, 11, 1);
     private final DateTimeFormatter monthFormat = DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH);
@@ -24,7 +28,7 @@ public class DashboardFrame extends JFrame {
     private final JLabel largestValue = new JLabel();
     private final ExpenseChart expenseChart = new ExpenseChart();
 
-    public DashboardFrame() {
+    public DashboardFramepage() {
         setTitle("FinanceControl - Cost of living");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(1170, 735);
@@ -203,6 +207,8 @@ public class DashboardFrame extends JFrame {
 
     // Desenha as barras do gráfico usando os dados fornecidos pela lógica financeira.
     private class ExpenseChart extends JPanel {
+        private static final long serialVersionUID = 1L;
+
         ExpenseChart() {
             setOpaque(false);
             setPreferredSize(new Dimension(500, 175));
@@ -214,7 +220,7 @@ public class DashboardFrame extends JFrame {
             Graphics2D g = (Graphics2D) graphics.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-            List<Expense> expenses = finance.getExpenses();
+            List<Expensepage> expenses = finance.getExpenses();
             double total = finance.getTotalExpenses();
             int rowHeight = 39;
             int barX = 145;
@@ -222,7 +228,7 @@ public class DashboardFrame extends JFrame {
             int barWidth = Math.max(100, amountX - barX - 80);
 
             for (int i = 0; i < expenses.size(); i++) {
-                Expense expense = expenses.get(i);
+                Expensepage expense = expenses.get(i);
                 int y = 24 + i * rowHeight;
                 int barY = y + 5;
                 double percentage = total == 0 ? 0 : expense.getAmount() / total;
@@ -238,7 +244,6 @@ public class DashboardFrame extends JFrame {
 
                 g.setColor(TEXT);
                 String amount = String.format(Locale.US, "R$ %,.2f", expense.getAmount());
-                FontMetrics fm = g.getFontMetrics();
                 g.drawString(amount, amountX, y + 16);
                 g.setColor(MUTED);
                 g.drawString(String.format(Locale.US, "%.0f%%", percentage * 100), getWidth() - 34, y + 16);

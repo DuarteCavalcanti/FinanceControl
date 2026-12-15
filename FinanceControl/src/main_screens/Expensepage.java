@@ -1,8 +1,10 @@
-public class Expense {
+package main_screens;
+
+public class Expensepage {
     private final String category;
     private final double amount;
 
-    public Expense(String category, double amount) {
+    public Expensepage(String category, double amount) {
         this.category = category;
         this.amount = amount;
     }
