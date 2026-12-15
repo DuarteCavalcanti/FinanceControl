@@ -1,6 +1,5 @@
 # FinanceControl 
-O FinanceControl é um sistema desktop de controle financeiro pessoal desenvolvido com o objetivo de auxiliar os usuários na organização e no acompanhamento de suas finanças. O sistema permitirá registrar receitas e despesas, criar categorias para classificar as movimentações financeiras, definir metas financeiras e visualizar o saldo mensal. 
-Dessa forma, busca oferecer uma maneira simples e prática de acompanhar a situação financeira pessoal, facilitando o controle dos gastos e o planejamento do orçamento.
+O FinanceControl é um aplicativo desktop de controle financeiro pessoal desenvolvido em Java com Swing. Ele permite registrar receitas, despesas e investimentos, consultar o histórico de movimentações com filtros por mês e tipo e acompanhar o saldo mensal. A tela inicial reúne os totais de receitas, despesas e investimentos do período, ajudando o usuário a entender para onde vai seu dinheiro e a planejar o orçamento.
  
 # Integrantes
 
