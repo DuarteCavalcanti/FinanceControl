@@ -10,10 +10,10 @@ import javax.swing.BorderFactory;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 
+import model.User;
 import screens_components.MonthSelectorPanel;
 import screens_components.OverviewPanel;
 import screens_components.SidePanel;
-import model.User;
 import service.LoginService;
 
 public class StartPage extends JFrame {
@@ -49,13 +49,17 @@ public class StartPage extends JFrame {
         content.add(sidePanel, BorderLayout.WEST);
 
         InvestmentsPage investmentsPage = new InvestmentsPage();
-        OverviewPanel overviewPanel = new OverviewPanel(userId, investmentsPage.getInvestmentsPanel());
-        // O CardLayout alterna as telas sem perder o mês e os filtros selecionados.
+        CostOfLivingPage costOfLivingPage = new CostOfLivingPage();
+        OverviewPanel overviewPanel = new OverviewPanel(
+            userId, investmentsPage.getInvestmentsPanel(), costOfLivingPage.getCostOfLivingPanel()
+        );
+
         CardLayout sectionsLayout = new CardLayout();
         JPanel sections = new JPanel(sectionsLayout);
         sections.setOpaque(false);
         sections.add(overviewPanel, "overview");
         sections.add(investmentsPage, "investments");
+        sections.add(costOfLivingPage, "cost_of_living");
         content.add(sections, BorderLayout.CENTER);
         monthSelectorPanel.setOverviewPanel(overviewPanel);
 
@@ -75,6 +79,16 @@ public class StartPage extends JFrame {
         };
         sidePanel.addInvestmentsListener(openInvestments);
         overviewPanel.addInvestmentsListener(openInvestments);
+
+        ActionListener openCostOfLiving = new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                sidePanel.selectCostOfLiving();
+                sectionsLayout.show(sections, "cost_of_living");
+            }
+        };
+        sidePanel.addCostOfLivingListener(openCostOfLiving);
+        overviewPanel.addExpensesListener(openCostOfLiving);
     }
 
     public User getCurrentUser() {

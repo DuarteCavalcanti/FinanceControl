@@ -19,9 +19,7 @@ import javax.swing.JPanel;
 
 import model.Transaction;
 import model.TransactionType;
-
 import repository.TransactionRepository;
-
 import service.TransactionService;
 
 public class OverviewPanel extends JPanel implements ActionListener, TransactionDetailsListener {
@@ -32,8 +30,9 @@ public class OverviewPanel extends JPanel implements ActionListener, Transaction
 
     private final TransactionRepository repository;
     private final InvestmentsPanel investmentsPanel;
-    private YearMonth selectedMonth = YearMonth.now();
+    private final CostOfLivingPanel costOfLivingPanel;
     private final TransactionService service = new TransactionService();
+
     private final SummaryCardPanel balanceCard = new SummaryCardPanel("Monthly balance", "View Performance");
     private final SummaryCardPanel incomeCard = new SummaryCardPanel("Income", "View Income");
     private final SummaryCardPanel expensesCard = new SummaryCardPanel("Expenses", "View Expenses");
@@ -41,18 +40,26 @@ public class OverviewPanel extends JPanel implements ActionListener, Transaction
     private final TransactionsPanel transactionsPanel = new TransactionsPanel();
     private final JPanel dashboard = UiStyle.panel(new BorderLayout(0, 30));
 
+    private YearMonth selectedMonth = YearMonth.now();
+
     public OverviewPanel() {
-        this(0);
+        this(0, null, null);
     }
 
     public OverviewPanel(int userId) {
-        this(userId, null);
+        this(userId, null, null);
     }
 
     public OverviewPanel(int userId, InvestmentsPanel investmentsPanel) {
+        this(userId, investmentsPanel, null);
+    }
+
+    public OverviewPanel(int userId, InvestmentsPanel investmentsPanel, CostOfLivingPanel costOfLivingPanel) {
         super(new BorderLayout());
         this.investmentsPanel = investmentsPanel;
-        repository = new TransactionRepository(userId);
+        this.costOfLivingPanel = costOfLivingPanel;
+        this.repository = new TransactionRepository(userId);
+
         setOpaque(false);
         setBorder(BorderFactory.createEmptyBorder(
             VERTICAL_PADDING, SIDE_PADDING, VERTICAL_PADDING, SIDE_PADDING
@@ -62,10 +69,12 @@ public class OverviewPanel extends JPanel implements ActionListener, Transaction
         top.add(createHeader(), BorderLayout.NORTH);
         top.add(createSummary(), BorderLayout.CENTER);
         dashboard.add(top, BorderLayout.NORTH);
+
         transactionsPanel.setDetailsListener(this);
         if (investmentsPanel != null) {
             investmentsPanel.setDetailsListener(this);
         }
+
         dashboard.add(transactionsPanel, BorderLayout.CENTER);
         add(dashboard, BorderLayout.CENTER);
 
@@ -77,8 +86,12 @@ public class OverviewPanel extends JPanel implements ActionListener, Transaction
         super.doLayout();
         int extraWidth = dashboard.getWidth() - MAX_WIDTH;
         if (extraWidth > 0) {
-            dashboard.setBounds(dashboard.getX() + extraWidth / 2,
-                dashboard.getY(), MAX_WIDTH, dashboard.getHeight());
+            dashboard.setBounds(
+                dashboard.getX() + extraWidth / 2,
+                dashboard.getY(),
+                MAX_WIDTH,
+                dashboard.getHeight()
+            );
         }
     }
 
@@ -90,8 +103,7 @@ public class OverviewPanel extends JPanel implements ActionListener, Transaction
         titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS));
 
         JLabel title = UiStyle.label("Overview", new Font("Inter", Font.BOLD, 38), UiStyle.TEXT);
-        JLabel subtitle = UiStyle.label("Your month, made clearer.",
-            new Font("Inter", Font.BOLD, 20), UiStyle.MUTED);
+        JLabel subtitle = UiStyle.label("Your month, made clearer.", new Font("Inter", Font.BOLD, 20), UiStyle.MUTED);
         title.setAlignmentX(Component.LEFT_ALIGNMENT);
         subtitle.setAlignmentX(Component.LEFT_ALIGNMENT);
         titles.add(title);
@@ -99,8 +111,7 @@ public class OverviewPanel extends JPanel implements ActionListener, Transaction
         titles.add(subtitle);
         header.add(titles, BorderLayout.WEST);
 
-        RoundedButton button = new RoundedButton("New transaction",
-            UiStyle.ACTION, UiStyle.ACTION_TEXT, null, 26);
+        RoundedButton button = new RoundedButton("New transaction", UiStyle.ACTION, UiStyle.ACTION_TEXT, null, 26);
         button.setIcon(UiStyle.icon("/icons_summarycards/AddTransactionIcon.png"));
         button.setIconTextGap(24);
         button.setPreferredSize(new Dimension(233, 49));
@@ -127,6 +138,10 @@ public class OverviewPanel extends JPanel implements ActionListener, Transaction
         investmentsCard.addDetailsListener(listener);
     }
 
+    public void addExpensesListener(ActionListener listener) {
+        expensesCard.addDetailsListener(listener);
+    }
+
     @Override
     public void actionPerformed(ActionEvent event) {
         openForm(null);
@@ -144,6 +159,7 @@ public class OverviewPanel extends JPanel implements ActionListener, Transaction
         TransactionDetailsDialog dialog = new TransactionDetailsDialog();
         dialog.setTransaction(transaction);
         DialogBackdrop.show(this, dialog);
+
         if (dialog.isEditRequested()) {
             openForm(transaction);
         } else if (dialog.isDeleteConfirmed()) {
@@ -168,14 +184,19 @@ public class OverviewPanel extends JPanel implements ActionListener, Transaction
 
     private void updateOverview() {
         try {
-            // As duas telas recebem os mesmos lançamentos do mês selecionado.
+            // As telas recebem os mesmos lançamentos do mês selecionado.
             Transaction[] transactions = service.filterByMonth(
                 repository.getAll(), selectedMonth.getMonthValue(), selectedMonth.getYear()
             );
             transactionsPanel.loadTransactions(transactions);
+
             if (investmentsPanel != null) {
                 investmentsPanel.loadTransactions(transactions, selectedMonth);
             }
+            if (costOfLivingPanel != null) {
+                costOfLivingPanel.loadTransactions(transactions, selectedMonth);
+            }
+
             double income = service.calculateTotal(transactions, TransactionType.INCOME);
             double expenses = service.calculateTotal(transactions, TransactionType.EXPENSE);
             double investments = service.calculateTotal(transactions, TransactionType.INVESTMENT);

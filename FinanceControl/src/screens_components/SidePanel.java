@@ -29,6 +29,7 @@ public class SidePanel extends JPanel {
 
     private final JToggleButton overviewButton;
     private final JToggleButton investmentsButton;
+    private final JToggleButton costOfLivingButton;
 
     public SidePanel() {
         setOpaque(false);
@@ -51,7 +52,7 @@ public class SidePanel extends JPanel {
         add(Box.createVerticalStrut(3));
         investmentsButton = addNavigationButton(navigation, "Investments", "InvestmentsIcon");
         add(Box.createVerticalStrut(3));
-        addNavigationButton(navigation, "Cost Of Living", "CostOfLivingIcon");
+        costOfLivingButton = addNavigationButton(navigation, "Cost Of Living", "CostOfLivingIcon");
     }
 
     public void addOverviewListener(ActionListener listener) {
@@ -62,8 +63,16 @@ public class SidePanel extends JPanel {
         investmentsButton.addActionListener(listener);
     }
 
+    public void addCostOfLivingListener(ActionListener listener) {
+        costOfLivingButton.addActionListener(listener);
+    }
+
     public void selectInvestments() {
         investmentsButton.setSelected(true);
+    }
+
+    public void selectCostOfLiving() {
+        costOfLivingButton.setSelected(true);
     }
 
     private void addSectionTitle(String text) {
@@ -95,7 +104,6 @@ public class SidePanel extends JPanel {
 
     private ImageIcon loadIcon(String fileName) {
         ImageIcon icon = UiStyle.scaleIcon(UiStyle.icon("/icons_sidebar/" + fileName), ICON_SIZE);
-        // Centralizamos os ícones em quadrados iguais para alinhar os textos do menu.
         BufferedImage square = new BufferedImage(ICON_SIZE, ICON_SIZE, BufferedImage.TYPE_INT_ARGB);
         int x = (ICON_SIZE - icon.getIconWidth()) / 2;
         int y = (ICON_SIZE - icon.getIconHeight()) / 2;
