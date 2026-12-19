@@ -31,3 +31,6 @@ O FinanceControl é um aplicativo desktop de controle financeiro pessoal desenvo
 
 # Figma
 [Figma](https://www.figma.com/design/dpt6zxfXV26Cq4rm5ke9WL/Finance-Control?node-id=0-1&t=iYuCUNuqXpMTbui5-1)
+
+# Slide Apresentação 
+[Apresentação ](https://docs.google.com/presentation/d/1ss80r_-IF-X-tFIEuYEL_cPGLNlmixU3olPjYF7DQpQ/edit?usp=sharing)
